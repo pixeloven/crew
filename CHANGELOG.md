@@ -19,6 +19,27 @@ pin and the new tag to decide whether the bump is safe. The other sections
 (`Added`, `Changed`, `Fixed`) carry the full detail. Older sections predate the
 convention and are not backfilled.
 
+## 0.67.1
+
+`mcp-server-design` gains rules for results a model can act on and for
+servers with many tools.
+
+### Consumer impact
+
+- **Renamed or moved:** None
+- **Removed:** None
+- **Action needed:** None
+
+### Added
+
+- **Results the model can act on** (`mcp-server-design`): report per-condition
+  counts when a filter returns nothing, offer an explain call that evaluates
+  every rule against one item, and write units into tool and parameter
+  descriptions.
+- **Many tools** (`mcp-server-design`): group tools and load groups on demand
+  rather than registering every schema, and have code-mode tools return
+  compile or type errors before running anything.
+
 ## 0.67.0
 
 Crew's repo now holds the four PixelOven packs and the `pixeloven` marketplace.
