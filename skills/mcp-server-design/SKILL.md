@@ -40,6 +40,12 @@ The tool docstring is the primary mechanism agents use to decide whether to call
 Bad: `"""Search the vault."""`
 Good: `"""Full-text search across all Obsidian vault content. Returns matching note paths and excerpts."""`
 
+## Results the model can act on
+
+- **Say why a filter returned nothing.** With an empty result, return how many items passed each condition, so the model fixes the rule that removed everything instead of loosening all of them.
+- **Offer an explain call for rule-based tools.** Take one item and return every rule's verdict on it with the value it tested, so the model can see why that item was kept or dropped.
+- **Write units into descriptions.** Name the unit in each tool and parameter description that takes or returns a quantity (`timeout_s`, "price in USD cents", "size in MiB"); a model guessing units fails silently.
+
 ## Error handling
 
 Return structured errors rather than raising exceptions — exceptions surface as tool call failures with no useful context:
@@ -67,6 +73,11 @@ The same underlying capability may have different failure modes across surfaces:
 | CLI command (human primary action) | Hard-fail — exit 1, print error | Operator needs to know their action didn't land |
 
 Document this asymmetry if both surfaces exist.
+
+## Many tools
+
+- **Group tools and load groups on demand.** Past a few dozen tools, register a small index (one tool or description per group) and load a group's schemas when the model asks for it; every registered schema costs context in every session, called or not.
+- **In a code-mode tool, compile before running.** When the model submits code for the tool to execute, type-check or compile it first and return those errors as a structured result; it fixes them cheaply before any side effect runs.
 
 ## Server registration
 
