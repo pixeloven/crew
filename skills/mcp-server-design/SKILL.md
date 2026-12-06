@@ -93,8 +93,8 @@ A tool's description is how a model decides whether to call it. Treat it as the 
 
 1. **Open with an imperative one-liner** — what the tool *does*, in a sentence the model can match a task against.
 2. **Say when to use it**, and when to reach for something else. Selection is comparative; a description that only describes itself gives the model nothing to choose on.
-3. **Don't dump the docstring.** Parameter detail belongs in the schema, which the model reads separately. Prose repeating the schema costs context and buries the trigger.
-4. **Avoid circular definitions.** "Runs the sync operation" tells a model nothing it couldn't guess from the name.
+3. **Leave parameter detail to the schema.** Parameter detail belongs in the schema, which the model reads separately. Prose repeating the schema costs context and buries the trigger.
+4. **Say what the tool does beyond its name.** "Runs the sync operation" tells a model nothing it couldn't guess from the name.
 5. **Cover the vocabulary a caller would use** — verbs and aliases the model might reach for, not only your internal noun. A search tool that never says "find" or "look up" loses to one that does.
 6. **Disambiguate near-neighbours explicitly.** If two tools could plausibly serve the same request, each description should say what distinguishes it.
 7. **Front-load.** Long descriptions get truncated or skimmed; the discriminating clause goes first.
