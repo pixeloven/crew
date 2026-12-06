@@ -144,7 +144,7 @@ When handing off between agents (sequential), include in the handoff:
 2. What the next agent needs to know (context that isn't obvious from the artifacts)
 3. The ask, carried forward unchanged, and the acceptance criteria for the next phase
 
-Don't assume the next agent will read the full conversation history. Be explicit.
+Write the dispatch so it stands alone: the next agent sees only what you put in it.
 
 ## Steer or inspect a worker — you get its final result, not its intermediate output
 

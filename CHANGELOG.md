@@ -19,6 +19,27 @@ pin and the new tag to decide whether the bump is safe. The other sections
 (`Added`, `Changed`, `Fixed`) carry the full detail. Older sections predate the
 convention and are not backfilled.
 
+## 0.67.2
+
+Four skills reword prohibitions so each line leads with the action to take.
+
+### Consumer impact
+
+- **Renamed or moved:** None
+- **Removed:** None
+- **Action needed:** None
+
+### Changed
+
+- **Positive phrasing** (`agent-platform-design`, `mcp-server-design`,
+  `orchestration-patterns`): bolded "don't" rules now state what to do:
+  "Give a skill's own subject full weight", "Leave parameter detail to the
+  schema", "Say what the tool does beyond its name", and a dispatch "stands
+  alone: the next agent sees only what you put in it".
+- **What Triage hands off** (`intake-process`): the "does not do" list now
+  pairs each item with its owner (Lead, Investigator, Implementer, Researcher)
+  and keeps existing `domain:*` labels as they are.
+
 ## 0.67.1
 
 `mcp-server-design` gains rules for results a model can act on and for

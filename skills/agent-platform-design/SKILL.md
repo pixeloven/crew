@@ -126,7 +126,7 @@ Every skill file is loaded verbatim into an agent's context. Wording that merely
 - **Lead with the action, not the absence.** "You carry no fixed skill list" primes against the very behaviour the sentence exists to produce. "When the work touches a skill's domain, load it" produces it. Headings matter most — they're the scan-level unit.
 - **Negative capability claims need a positive counterpart.** "The parent doesn't observe a worker mid-flight" is fine *next to* "so bound the work and steer with these primitives." Alone, it just tells the agent to stop trying.
 - **Prefer "check, then use" over "probably unavailable."** A capability that might not be granted should be attempted and reported, not pre-emptively written off. Let a failed call establish absence.
-- **Don't undersell a skill's own subject.** "The real gate is CI, not this" tells the agent its current path is second-rate; if both matter, say both matter.
+- **Give a skill's own subject full weight.** "The real gate is CI, not this" tells the agent its current path is second-rate; if both matter, say both matter.
 - **Watch bolded prohibitions.** Bold survives compression into behaviour more than the qualifying sentence after it, so a bolded "Don't X" with a nuanced follow-up usually lands as a flat ban.
 - **Budget, don't deter.** "Don't loop more than ~5 searches" reads as discouragement; "budget about five per question, and say why if you continue" reads as guidance.
 
