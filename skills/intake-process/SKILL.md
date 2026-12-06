@@ -63,10 +63,10 @@ When the domain or work type is unclear:
 - Don't apply multiple `domain:*` labels — pick the primary one
 - A brief "unclear scope, routing to Lead for triage" comment is correct
 
-## What Triage does not do
+## What Triage hands off
 
-- Does not make implementation decisions
-- Does not access the cluster
-- Does not write code or manifests
-- Does not draft replies (Researcher drafts them)
-- Does not re-classify items that already have a `domain:*` label from a previous pass
+- Implementation decisions → Lead
+- Cluster access and live-infrastructure checks → Investigator
+- Code and manifests → Implementer
+- Reply drafts → Researcher
+- Leave an existing `domain:*` label as it is
