@@ -1009,10 +1009,12 @@ class RoleReportingContractTests(unittest.TestCase):
 
 class QualifiedDispatchTests(unittest.TestCase):
     """Wherever a role or the template says whom to dispatch, it says the name is
-    namespaced: on pi a bare `reviewer`/`researcher` is pi-subagents' built-in."""
+    namespaced: on pi a bare `reviewer`/`researcher` is pi-subagents' built-in.
+    The sentence starts after its verb so Lead can scope it to standalone
+    dispatch, where a host's seam names roles its own way."""
 
     SENTENCE = (
-        "Dispatch each role by the name your harness registers it under: Crew's roles are "
+        "each role by the name your harness registers it under: Crew's roles are "
         "namespaced (e.g. `crew.reviewer` on pi, where a bare `reviewer` or `researcher` "
         "reaches a different, built-in agent)."
     )

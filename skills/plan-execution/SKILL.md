@@ -60,7 +60,7 @@ If the result is wrong or incomplete, prefer **steering that worker** (resume / 
 
 ## Dispatching a review
 
-When a host's delivery pipeline reviews every change, that stage is the review: dispatch none of your own (see `orchestration-patterns`). With no dispatch available, run the review inline as a separate pass with the ask in front of you, using the same hypothesis. Otherwise:
+When a host's delivery pipeline reviews every change, that stage is the review: dispatch none of your own (see `orchestration-patterns`). A host that dispatches workers but reviews nothing has no review stage: dispatch the Reviewer through its seam. With no dispatch available, run the review inline as a separate pass with the ask in front of you, using the same hypothesis. Otherwise:
 
 A review dispatched as "review this" returns generic observations. A review dispatched with a hypothesis returns findings.
 

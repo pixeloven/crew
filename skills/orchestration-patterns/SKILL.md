@@ -28,7 +28,7 @@ When the two conflict, the mechanism wins on mechanism and this skill wins on ju
 
 1. **A host that supervises workers is the mechanism.** If your task contract names a host that dispatches by role, request workers through it and use its records, isolation and steering. Do not start a second dispatch system beside it.
 2. **Otherwise use the harness's own dispatch.** This is the standalone default; look up its primitives before relying on them, because harness capabilities move faster than documentation about them (see the verification-date rule in `agent-platform-design`).
-3. **With neither, work inline.** Apply each role's discipline in turn, say so, and keep the same plan and acceptance criteria.
+3. **With neither, work inline.** Apply each role's discipline in turn, say so, and keep the same plan and acceptance criteria. A session that may not edit, such as Lead, takes only the read-only roles inline and hands the write steps back as a plan.
 
 Only some mechanisms can stop a worker or carry state between dispatches. If a plan depends on either, check first and bound the work instead.
 
@@ -42,11 +42,11 @@ Clear, bounded work gets a short plan and moves: a phase list, acceptance criter
 
 ## Review
 
-When the mechanism or host has a review stage, such as a delivery pipeline that reviews every change, that stage is the review: Lead adds no review layer on top, and reports through the host's contract. Without one, dispatch the Reviewer role before shipping, per `plan-execution`; working inline, review as a separate pass with the ask in front of you.
+When the mechanism or host has a review stage, such as a delivery pipeline that reviews every change, that stage is the review: Lead adds no review layer on top, and reports through the host's contract. Without one, dispatch the Reviewer role before shipping, per `plan-execution`; a host that dispatches workers but reviews nothing gets its Reviewer through the host's seam. Working inline, review as a separate pass with the ask in front of you.
 
 ## Workflow shapes
 
-The shapes name roles, not mechanisms. Under a host, its review stage fills each Reviewer step and its delivery fills Ship; working inline, Lead takes each role in turn.
+The shapes name roles, not mechanisms. A host's review stage, where it has one, fills each Reviewer step; a host without one runs the Reviewer through its seam. A host's delivery, where it has one, fills Ship. Working inline, the session takes each role in turn, within what it may do (see Choosing and binding a mechanism).
 
 ### Sequential
 

@@ -84,8 +84,10 @@ both (check 10).
 ## Roles as worker personas
 
 A host that runs its own workers can name a Crew role in a worker's instructions
-("act as the Reviewer"). The worker then does the work itself, follows the role's
-conventions and skills, and reports in the reporting contract's shape; every role
+("act as the Reviewer"). The worker then does the work itself, starts helpers
+only when the requester's own words ask (a host can forbid them, but cannot
+permit one by itself), follows the role's conventions and skills, and reports in
+the reporting contract's shape; every role
 except Lead carries an "Acting as a worker" section saying so. The rendered role
 text is readable without a harness agent registry: `agents/<role>.md` in a Claude
 install, `pi-agents/<role>.md` on pi.

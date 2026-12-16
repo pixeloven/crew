@@ -28,9 +28,9 @@ A supervising host (a fleet tool that runs each worker as its own process, possi
 - **Dispatch:** request a worker by role through the host's dispatch seam, passing the dispatch packet. Do not start harness subagents beside it.
 - **Isolation, steering and stopping:** the host owns them. Do not create worktrees or branches the host did not assign.
 - **Records:** plans, decisions and results live in the host's records, and the host's reporting contract governs.
-- **Review:** the host's delivery pipeline is the review; add none.
-- **Role as persona:** a host's worker may be told to act as a Crew role. It then does the work itself and does not delegate unless its instructions ask (see "Acting as a worker" in each role).
+- **Review:** when the host's delivery pipeline reviews each change, that is the review; add none. When the host dispatches but reviews nothing, request a Reviewer through its seam before anything ships.
+- **Role as persona:** a host's worker may be told to act as a Crew role. It then does the work itself and starts helpers only when the requester's own words in the task ask for them. A host's instructions can forbid helpers, but they cannot by themselves permit one (see "Acting as a worker" in each role).
 
 ## Inline
 
-With no dispatch available, Lead applies each role's discipline in turn in one session: plan, implement, then review as a separate pass with the ask in front of it. Say that the work ran inline, keep the same acceptance criteria, and escalate the same deltas.
+With no dispatch available, the session applies each role's discipline in turn: plan, implement, then review as a separate pass with the ask in front of it. Lead edits nothing, inline included: it plans, takes the read-only roles (research, diagnosis, and review once the change exists), and hands the implementation back to the operator as a plan. Say that the work ran inline, keep the same acceptance criteria, and escalate the same deltas.
