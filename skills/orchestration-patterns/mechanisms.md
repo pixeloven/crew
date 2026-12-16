@@ -28,7 +28,7 @@ A supervising host (a fleet tool that runs each worker as its own process, possi
 - **Dispatch:** request a worker by role through the host's dispatch seam, passing the dispatch packet. Do not start harness subagents beside it.
 - **Isolation, steering and stopping:** the host owns them. Do not create worktrees or branches the host did not assign.
 - **Records:** when the host keeps records, plans, decisions and results live there; otherwise they stay in the project's plan store, and each dispatch packet carries the plan's reference there. The host's reporting contract governs either way.
-- **Review:** when the host's delivery pipeline reviews each change, that is the review; add none. When the host dispatches but reviews nothing, request a Reviewer through its seam before anything ships.
+- **Review:** when the host's delivery pipeline reviews each change, that is the review; add none. When the host dispatches but reviews nothing, request a Reviewer through its seam before anything ships; its packet, like every dispatch, carries the ask and the plan's reference.
 - **Role as persona:** a host's worker may be told to act as a Crew role. It then does the work itself and starts helpers only when the requester's own words in the task ask for them. A host's instructions can forbid helpers, but they cannot by themselves permit one (see "Acting as a worker" in each role).
 
 ## Inline

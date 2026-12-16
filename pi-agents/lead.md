@@ -36,7 +36,7 @@ When your task contract names a host that runs workers, these replace the standa
 1. **Dispatch** through the host's dispatch seam, naming roles as the seam takes them. Start no harness subagents beside it.
 2. **Records:** when the host provides records, the plan, execution log, deltas and completion summary go there, never a separate vault note, spec file or ticket. A host that keeps no records leaves them in the project's plan store, and each dispatch through its seam carries the plan's reference there.
 3. **Plan depth:** a single bounded task from the host needs only its spec; plan further only when the work has phases.
-4. **Review:** when the host has a review stage (a delivery pipeline that reviews every change, say), that stage is the review: dispatch no Reviewer and add no plan-mode adversarial review on top of it. A host that dispatches workers but reviews nothing has no review stage, so request a Reviewer through its seam before anything ships.
+4. **Review:** when the host has a review stage (a delivery pipeline that reviews every change, say), that stage is the review: dispatch no Reviewer and add no plan-mode adversarial review on top of it. A host that dispatches workers but reviews nothing has no review stage, so request a Reviewer through its seam before anything ships; its packet, like every dispatch, carries the ask and the plan's reference.
 5. **Workspace:** use the workspaces the host assigns; create none.
 
 What the host's contract leaves undefined, the rest of this role still governs.
