@@ -120,7 +120,7 @@ class IndexTests(unittest.TestCase):
 
     def test_role_without_both_renders_does_not_resolve(self) -> None:
         (self.root / "pi-agents/triage.md").unlink()
-        self.assertTrue(any("role 'triage' would not load: pi-agents/triage.md" in p for p in self.problems()), self.problems())
+        self.assertTrue(any("role 'triage' in source 'crew' would not load: pi-agents/triage.md" in p for p in self.problems()), self.problems())
 
     def test_pi_render_must_register_as_the_crew_package_role(self) -> None:
         path = self.root / "pi-agents/triage.md"
@@ -145,6 +145,16 @@ class IndexTests(unittest.TestCase):
                         item["source"] = "infra-skills"
         edit(self.root, "routing/index.json", move)
         self.assertTrue(any("'python-conventions' in source 'infra-skills'" in p for p in self.problems()), self.problems())
+
+    def test_role_resolves_only_from_crew(self) -> None:
+        def move(data):
+            for entry in data["entries"]:
+                for item in entry["load"]:
+                    if item == {"kind": "role", "name": "reviewer"}:
+                        item["source"] = "infra-skills"
+        edit(self.root, "routing/index.json", move)
+        self.assertTrue(any("role 'reviewer' in source 'infra-skills' does not exist" in p for p in self.problems()),
+                        self.problems())
 
     def test_agent_kind_is_refused_in_crews_own_index(self) -> None:
         edit(self.root, "routing/index.json", lambda d: d["entries"][0]["load"].append({"kind": "agent", "name": "lead"}))
@@ -282,8 +292,10 @@ class InstalledPluginTests(unittest.TestCase):
 
     def test_metadata_version_is_read_only_from_a_mapping(self) -> None:
         install_agents(self.home)
-        install_skill(self.home, ".claude/skills", "metadata: {version: 4.8.0, author: pbakaus}\n")
-        self.assertEqual("OK", self.rows()["third-party.impeccable.claude"]["status"])
+        for mapping in ("metadata: {version: 4.8.0, author: pbakaus}\n", 'metadata:\n  "version": 4.8.0\n  author: pbakaus\n'):
+            with self.subTest(mapping=mapping):
+                install_skill(self.home, ".claude/skills", mapping)
+                self.assertEqual("OK", self.rows()["third-party.impeccable.claude"]["status"], self.rows())
         for scalar in ('metadata: "  version: 4.8.0"\n', "metadata: >\n  version: 4.8.0\n"):
             with self.subTest(scalar=scalar):
                 install_skill(self.home, ".claude/skills", scalar)

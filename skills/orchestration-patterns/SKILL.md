@@ -26,7 +26,7 @@ When the two conflict, the mechanism wins on mechanism and this skill wins on ju
 
 ## Choosing and binding a mechanism
 
-1. **A host that supervises workers is the mechanism.** If your task contract names a host that dispatches by role, request workers through it and use its records, isolation and steering. Do not start a second dispatch system beside it.
+1. **A host that supervises workers is the mechanism.** If your task contract names a host that dispatches by role, request workers through it and use whatever records, isolation and steering it provides. Do not start a second dispatch system beside it.
 2. **Otherwise use the harness's own dispatch.** This is the standalone default; look up its primitives before relying on them, because harness capabilities move faster than documentation about them (see the verification-date rule in `agent-platform-design`).
 3. **With neither, work inline.** Apply each role's discipline in turn, say so, and keep the same plan and acceptance criteria. A session that may not edit, such as Lead, takes only the read-only roles inline and hands the write steps back as a plan.
 
@@ -34,7 +34,7 @@ Only some mechanisms can stop a worker or carry state between dispatches. If a p
 
 ## Durability follows the mechanism
 
-Plans, decisions and results live where the mechanism keeps records. When a host provides records, write them there. Standalone, they live in the project's plan store (see `plan-generation`). Never keep a parallel copy beside a host's record.
+Plans, decisions and results live where the mechanism keeps records. When a host provides records, write them there. Otherwise, standalone or under a host that keeps none, they live in the project's plan store (see `plan-generation`). Never keep a parallel copy beside a host's record.
 
 ## Plan depth matches the work
 

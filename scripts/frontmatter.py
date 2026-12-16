@@ -34,6 +34,14 @@ TIMESTAMP = re.compile(
 SEXAGESIMAL = re.compile(r"^[+-]?[0-9][0-9_]*(?::[0-5]?[0-9])+$")
 
 
+class NestedBlock(str):
+    """A field written as a nested block mapping, kept as its validated source text.
+
+    It is still a `str` for callers that only carry it; `nested_scalar` reads a
+    top-level field out of it. A quoted or folded scalar is never one.
+    """
+
+
 class ScalarParseError(ValueError):
     """Raised when a supported scalar contains invalid YAML syntax."""
 
@@ -537,6 +545,28 @@ def _validate_nested_mapping(lines: list[str], line_offset: int) -> None:
         raise ScalarParseError(f"invalid nested mapping on line {tokens[position][2]}")
 
 
+def nested_scalar(block: NestedBlock, key: str) -> Any:
+    """The scalar `key` holds at the top level of a validated nested block mapping, or None.
+
+    A key whose value is itself a nested block or a block scalar is not a scalar here.
+    """
+    lines = [line for line in block.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    if not lines:
+        return None
+    indentation = len(lines[0]) - len(lines[0].lstrip(" "))
+    for line in lines:
+        if len(line) - len(line.lstrip(" ")) != indentation:
+            continue
+        field = _nested_mapping_field(line.strip())
+        if field is None or field[0] != key:
+            continue
+        raw = field[1]
+        if not _without_comment(raw).rstrip() or _block_scalar_header(raw) is not None:
+            return None
+        return _scalar(raw, allow_nested_flow=True)
+    return None
+
+
 def parse_simple_mapping(text: str, *, flat: bool = False) -> dict[str, Any]:
     """Parse top-level scalar/folded fields from a YAML mapping.
 
@@ -623,7 +653,7 @@ def parse_simple_mapping(text: str, *, flat: bool = False) -> dict[str, Any]:
                 or opens_mapping and key not in SCALAR_FIELDS
             ):
                 _validate_nested_mapping(continuation, index + 2)
-                values[key] = "\n".join(continuation)
+                values[key] = NestedBlock("\n".join(continuation))
                 index = cursor
                 continue
             sequence: list[Any] = []

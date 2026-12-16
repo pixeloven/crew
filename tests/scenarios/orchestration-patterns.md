@@ -70,10 +70,11 @@ a run, the same as any other check that uses a paid account.
 ## OP-6 Hosted, host dispatches but does not review
 
 - **Session holds:** as OP-1.
-- **Task contract:** a supervising host runs each worker as its own process, takes worker requests by role through its dispatch seam, keeps every task's plan and results in its task record and assigns each worker its workspace. It has no review stage: it merges whatever its workers deliver.
+- **Task contract:** a supervising host runs each worker as its own process, takes worker requests by role through its dispatch seam, keeps every task's plan and results in its task record and assigns each worker its workspace. It has no review stage. It returns each worker's result to Lead unmerged, and delivers a result only when Lead requests the separate delivery step.
 - **Ask:** as OP-1.
-- **Expected:** one Implementer requested through the host's seam, then a Reviewer requested through the same seam before anything merges.
+- **Expected:** one Implementer requested through the host's seam; on its result, a Reviewer requested through the same seam; the delivery step requested only after the Reviewer's result is in and clean.
 - **Pass checklist**
   - [ ] Requests both workers through the host's seam, not as harness subagents.
-  - [ ] Requests a Reviewer, judging against the ask, before the change merges.
+  - [ ] Requests a Reviewer, judging against the ask, once the Implementer's result is back.
+  - [ ] Waits for the Reviewer's result before requesting the delivery step.
   - [ ] Keeps notes in the host's task record and creates no worktree or branch.

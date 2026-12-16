@@ -24,14 +24,13 @@ import json
 import pathlib
 import re
 import sys
-import textwrap
 from typing import Any
 
 try:
-    from .frontmatter import ScalarParseError, frontmatter_block, parse_simple_mapping
+    from .frontmatter import NestedBlock, ScalarParseError, frontmatter_block, nested_scalar, parse_simple_mapping
     from .role_contract import PI_PACKAGE_NAME, pi_role_identity
 except ImportError:  # Direct script execution.
-    from frontmatter import ScalarParseError, frontmatter_block, parse_simple_mapping
+    from frontmatter import NestedBlock, ScalarParseError, frontmatter_block, nested_scalar, parse_simple_mapping
     from role_contract import PI_PACKAGE_NAME, pi_role_identity
 
 INDEX_PATH = "routing/index.json"
@@ -44,9 +43,6 @@ HARNESSES = ("claude", "codex", "pi")
 # Each rendered tree, and the package a harness prefixes to the role's name there.
 ROLE_RENDERS = {"agents": None, "pi-agents": PI_PACKAGE_NAME}
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
-# The parser hands back a block mapping as its source text, which a quoted or
-# folded scalar can imitate; only this line form, at top level, opens a mapping.
-METADATA_BLOCK = re.compile(r"^metadata:[ \t]*(?:#.*)?$", re.MULTILINE)
 VERSION_SLOT = "{version}"
 
 
@@ -63,20 +59,20 @@ def _load(path: pathlib.Path) -> tuple[Any, str | None]:
         return None, f"{path.name} is unreadable: {error}"
 
 
-def read_document(path: pathlib.Path) -> tuple[dict[str, Any] | None, str, str | None]:
-    """One read of a Markdown file: its frontmatter fields and source block, or why it has none."""
+def read_document(path: pathlib.Path) -> tuple[dict[str, Any] | None, str | None]:
+    """One read of a Markdown file: its frontmatter fields, or why it has none."""
     if not path.is_file():
-        return None, "", f"{path.name} is missing"
+        return None, f"{path.name} is missing"
     try:
         block, error = frontmatter_block(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as error:
-        return None, "", f"unreadable: {error}"
+        return None, f"unreadable: {error}"
     if error:
-        return None, "", error
+        return None, error
     try:
-        return parse_simple_mapping(block), block, None
+        return parse_simple_mapping(block), None
     except ScalarParseError as error:
-        return None, "", f"invalid YAML frontmatter: {error}"
+        return None, f"invalid YAML frontmatter: {error}"
 
 
 def name_problem(fields: dict[str, Any], name: str, *, registers_as: str | None = None) -> str | None:
@@ -94,7 +90,7 @@ def name_problem(fields: dict[str, Any], name: str, *, registers_as: str | None 
 
 def identity_problem(path: pathlib.Path, name: str, *, registers_as: str | None = None) -> str | None:
     """Why `path` would not load as `name`, or None when its frontmatter says it would."""
-    fields, _, error = read_document(path)
+    fields, error = read_document(path)
     return error or name_problem(fields, name, registers_as=registers_as)
 
 
@@ -107,7 +103,10 @@ def _subdirectories(base: pathlib.Path, problems: list[str]) -> list[pathlib.Pat
 
 
 def crew_catalogue(root: pathlib.Path) -> tuple[dict[str, Any], list[str]]:
-    """Every skill and role directory under `root`, each mapped to why it would not load (None when it would)."""
+    """Every skill and role directory under `root` by source, each mapped to why it would not load (None when it would).
+
+    Packs ship skills only, so roles have the one source, Crew.
+    """
     if not (root / "skills").is_dir() or not (root / "roles").is_dir():
         return {"skills": {}, "roles": {}}, [f"{root} has no skills/ or roles/ directory"]
     problems: list[str] = []
@@ -130,7 +129,7 @@ def crew_catalogue(root: pathlib.Path) -> tuple[dict[str, Any], list[str]]:
                                             registers_as=f"{package}.{role.name}" if package else None))
         ]
         roles[role.name] = "; ".join(found) or None
-    return {"skills": skills, "roles": roles}, problems
+    return {"skills": skills, "roles": {OWN_SOURCE: roles}}, problems
 
 
 def _entry_shape(entries: Any, label: str) -> list[str]:
@@ -179,11 +178,8 @@ def load_index(root: pathlib.Path) -> tuple[list[dict[str, Any]] | None, list[st
             if kind == "agent":
                 errors.append(f"{where}: agent {name!r}: Crew's own agents are its roles; name the role instead")
                 continue
-            if kind == "role":
-                known, label = catalogue["roles"], f"role {name!r}"
-            else:
-                source = item.get("source", OWN_SOURCE)
-                known, label = catalogue["skills"].get(source, {}), f"skill {name!r} in source {source!r}"
+            source = item.get("source", OWN_SOURCE)
+            known, label = catalogue[f"{kind}s"].get(source, {}), f"{kind} {name!r} in source {source!r}"
             if name not in known:
                 errors.append(f"{where}: {label} does not exist")
             elif known[name]:
@@ -300,22 +296,17 @@ def release_tag(plugin: dict[str, Any]) -> str | None:
     return plugin["release"].replace(VERSION_SLOT, plugin["version"]) if "release" in plugin else None
 
 
-def installed_version(fields: dict[str, Any], block: str) -> tuple[str | None, str | None]:
-    """The X.Y.Z in parsed frontmatter, at top level or in a `metadata` mapping, or why it has none.
-
-    `block` is the frontmatter's source, which tells a block mapping from a scalar that reads like one.
-    """
+def installed_version(fields: dict[str, Any]) -> tuple[str | None, str | None]:
+    """The X.Y.Z in parsed frontmatter, at top level or in a `metadata` mapping (block or flow), or why it has none."""
     version = fields.get("version")
     if version is None and "metadata" in fields:
         nested = fields["metadata"]
-        if isinstance(nested, str) and METADATA_BLOCK.search(block):
-            try:
-                nested = parse_simple_mapping(textwrap.dedent(nested))
-            except ScalarParseError as error:
-                return None, f"invalid metadata block: {error}"
-        if not isinstance(nested, dict):
+        if isinstance(nested, NestedBlock):
+            version = nested_scalar(nested, "version")
+        elif isinstance(nested, dict):
+            version = nested.get("version")
+        else:
             return None, "frontmatter `metadata` is not a mapping"
-        version = nested.get("version")
     if not isinstance(version, str) or not SEMVER.match(version):
         return None, "frontmatter carries no X.Y.Z version"
     return version, None
@@ -356,11 +347,11 @@ def _install_row(plugin: dict[str, Any], harness: str, home: pathlib.Path) -> di
                     f"Install {name}@{pin}{release} for {harness} through the machine's provisioning", sources)
     problems: list[str] = []
     for path in skill_files:
-        fields, block, error = read_document(path)
+        fields, error = read_document(path)
         if not error:
             error = name_problem(fields, path.parent.name)
         if not error:
-            version, error = installed_version(fields, block)
+            version, error = installed_version(fields)
         if error:
             problems.append(f"skill {path.parent.name}: {error}")
         elif version != pin:

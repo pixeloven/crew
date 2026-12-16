@@ -8,7 +8,7 @@ expects-local: [protected-seams]
 
 Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket or a host's record, or is approved in chat, Lead owns it end-to-end.
 
-Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, keep the plan, deltas and completion summary in its records, and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
+Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, keep the plan, deltas and completion summary in its records when it provides them, and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
 
 ## Reading a Plan
 
@@ -26,7 +26,7 @@ Dispatch agents per the plan's phase structure:
 - **Parallel phases**: dispatch multiple agents simultaneously; wait for all to complete before the convergence point
 - **Agent selection**: match the task to the right agent role (Implementer for write work, Reviewer for review, Investigator for diagnosis, Researcher for option analysis)
 
-For feature implementation tasks, Implementer works from the plan (standalone, the spec's plan.md; under a host, its task record):
+For feature implementation tasks, Implementer works from the plan (the spec's plan.md, or the host's task record when it keeps one):
 phases execute in order, each gated by its verification criteria.
 
 ## How a phase proceeds: test first

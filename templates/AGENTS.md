@@ -35,7 +35,7 @@ Tool use is pre-approved. **Act, then report** — never pause to ask before:
 
 ## Subagent delegation & routing
 
-> **Under a supervising host.** When this session's task contract names a host that runs workers, request workers through it, keep plans and results in its records, size the plan to the task, and treat its review stage, when it has one, as the review; a host that reviews nothing still gets the `reviewer` step, through the host. The routing table, quality gate, isolation and planning model below are this project's standalone defaults.
+> **Under a supervising host.** When this session's task contract names a host that runs workers, request workers through it, keep plans and results in its records when it provides them (otherwise in the project's plan store), size the plan to the task, and treat its review stage, when it has one, as the review; a host that reviews nothing still gets the `reviewer` step, through the host. The routing table, quality gate, isolation and planning model below are this project's standalone defaults.
 
 Delegate by work domain, without asking first. Reach for delegation by default on multi-step or multi-domain work; keep inline execution for single-file edits and quick lookups. Agents carry context via skills — you don't re-explain conventions to them.
 
