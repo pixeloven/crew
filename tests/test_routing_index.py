@@ -17,20 +17,29 @@ from scripts import routing_index
 from scripts.crew_doctor import compose_doctor_report, inspect_installations, render_doctor_report
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/routing_index.py"
+# The installed Impeccable 4.8.0 skill's frontmatter fields, description shortened.
+IMPECCABLE_FIELDS = (
+    'description: "Use when the user wants to design, redesign, critique or polish a frontend interface."\n'
+    "user-invocable: true\n"
+    'argument-hint: "[shape · audit|critique · animate|bolder · harden|polish · init|document] [target]"\n'
+    "license: Apache 2.0\n"
+)
+HELPER_AGENTS = (
+    "impeccable-asset-producer",
+    "impeccable-documenter",
+    "impeccable-finish-reviewer",
+    "impeccable-manual-edit-applier",
+)
 
 
 def skeleton(tmp: pathlib.Path) -> pathlib.Path:
-    """A repo root holding the shipped routing files and an empty-bodied copy of the real catalogue."""
+    """A copy of the shipped skill, role and routing trees, for tests that break one file."""
     root = tmp / "crew"
-    catalogue = routing_index.crew_catalogue(ROOT)
-    for source, names in catalogue["skills"].items():
-        base = root / "skills" if source == "crew" else root / "packs" / source / "skills"
-        for name in names:
-            (base / name).mkdir(parents=True)
-            (base / name / "SKILL.md").write_text(f"---\nname: {name}\n---\n", encoding="utf-8")
-    for role in catalogue["roles"]:
-        (root / "roles" / role).mkdir(parents=True)
-    shutil.copytree(ROOT / "routing", root / "routing")
+    for tree in ("skills", "roles", "agents", "pi-agents", "routing"):
+        shutil.copytree(ROOT / tree, root / tree)
+    for pack in (ROOT / "packs").iterdir():
+        shutil.copytree(pack / "skills", root / "packs" / pack.name / "skills")
     return root
 
 
@@ -41,17 +50,18 @@ def edit(root: pathlib.Path, rel: str, change) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def install_skill(home: pathlib.Path, location: str, version_block: str) -> None:
+def install_skill(home: pathlib.Path, location: str, version_block: str, name: str = "impeccable") -> None:
     skill = home / location / "impeccable"
     skill.mkdir(parents=True, exist_ok=True)
-    (skill / "SKILL.md").write_text(f"---\nname: impeccable\n{version_block}---\nbody\n", encoding="utf-8")
+    (skill / "SKILL.md").write_text(f"---\nname: {name}\n{IMPECCABLE_FIELDS}{version_block}---\nbody\n", encoding="utf-8")
 
 
-def install_agents(home: pathlib.Path) -> None:
+def install_agents(home: pathlib.Path, rename: dict[str, str] | None = None) -> None:
     agents = home / ".claude/agents"
     agents.mkdir(parents=True, exist_ok=True)
-    for name in json.loads((ROOT / "routing/third-party.json").read_text())["plugins"][0]["provides"]["agents"]:
-        (agents / f"{name}.md").write_text(f"---\nname: {name}\n---\n", encoding="utf-8")
+    for name in HELPER_AGENTS:
+        shown = (rename or {}).get(name, name)
+        (agents / f"{name}.md").write_text(f"---\nname: {shown}\ndescription: Helper agent.\n---\n", encoding="utf-8")
 
 
 class ShippedFilesTests(unittest.TestCase):
@@ -59,10 +69,19 @@ class ShippedFilesTests(unittest.TestCase):
         self.assertEqual([], routing_index.check_index(ROOT))
         self.assertEqual([], routing_index.check_third_party(ROOT))
 
-    def test_cli_exits_zero_on_the_repo(self) -> None:
-        done = subprocess.run([sys.executable, str(ROOT / "scripts/routing_index.py")], capture_output=True, text=True)
-        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertIn("routing index and third-party list ok", done.stdout)
+    def test_published_payload_carries_and_passes_both_lists(self) -> None:
+        files = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["files"]
+        with tempfile.TemporaryDirectory() as tmp:
+            payload = pathlib.Path(tmp) / "crew"
+            payload.mkdir()
+            for entry in files:
+                source = ROOT / entry
+                (shutil.copytree if source.is_dir() else shutil.copy2)(source, payload / entry)
+            done = subprocess.run(
+                [sys.executable, str(payload / "scripts/routing_index.py")], capture_output=True, text=True
+            )
+            self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+            self.assertIn("routing index and third-party list ok", done.stdout)
 
 
 class IndexTests(unittest.TestCase):
@@ -71,17 +90,25 @@ class IndexTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = skeleton(pathlib.Path(self.tmp.name))
 
-    def test_catalogue_copy_passes(self) -> None:
-        self.assertEqual([], routing_index.check_index(self.root))
+    def problems(self) -> list[str]:
+        return routing_index.check_index(self.root)
 
     def test_missing_skill_is_named_with_its_task(self) -> None:
         shutil.rmtree(self.root / "skills/plan-generation")
-        problems = routing_index.check_index(self.root)
-        self.assertTrue(any("skill 'plan-generation'" in p and "Plan a multi-step change" in p for p in problems), problems)
+        self.assertTrue(
+            any("skill 'plan-generation'" in p and "does not exist" in p and "Plan a multi-step change" in p
+                for p in self.problems()),
+            self.problems(),
+        )
 
-    def test_missing_role_is_named(self) -> None:
-        shutil.rmtree(self.root / "roles/triage")
-        self.assertTrue(any("role 'triage'" in p for p in routing_index.check_index(self.root)))
+    def test_skill_whose_frontmatter_names_another_skill_does_not_resolve(self) -> None:
+        path = self.root / "skills/plan-generation/SKILL.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("name: plan-generation", "name: planning", 1), encoding="utf-8")
+        self.assertTrue(any("'plan-generation'" in p and "would not load" in p for p in self.problems()), self.problems())
+
+    def test_role_without_both_renders_does_not_resolve(self) -> None:
+        (self.root / "pi-agents/triage.md").unlink()
+        self.assertTrue(any("role 'triage' would not load: pi-agents/triage.md" in p for p in self.problems()), self.problems())
 
     def test_pack_skill_resolves_only_in_its_own_pack(self) -> None:
         def move(data):
@@ -90,25 +117,33 @@ class IndexTests(unittest.TestCase):
                     if item["name"] == "python-conventions":
                         item["source"] = "infra-skills"
         edit(self.root, "routing/index.json", move)
-        problems = routing_index.check_index(self.root)
-        self.assertTrue(any("'python-conventions'" in p and "'infra-skills'" in p for p in problems), problems)
+        self.assertTrue(any("'python-conventions' in source 'infra-skills'" in p for p in self.problems()), self.problems())
 
     def test_agent_kind_is_refused_in_crews_own_index(self) -> None:
         edit(self.root, "routing/index.json", lambda d: d["entries"][0]["load"].append({"kind": "agent", "name": "lead"}))
-        self.assertTrue(any("name the role instead" in p for p in routing_index.check_index(self.root)))
+        self.assertTrue(any("name the role instead" in p for p in self.problems()))
 
-    def test_malformed_entry_and_duplicate_task_fail(self) -> None:
+    def test_malformed_entries_are_named_not_raised(self) -> None:
         def bad(data):
             data["entries"].append(copy.deepcopy(data["entries"][0]))
             data["entries"].append({"task": "no load"})
+            data["entries"].append({"task": "list source", "load": [{"kind": "skill", "name": "x", "source": ["crew"]}]})
         edit(self.root, "routing/index.json", bad)
-        problems = routing_index.check_index(self.root)
+        problems = self.problems()
         self.assertTrue(any("duplicate task" in p for p in problems), problems)
         self.assertTrue(any("`load` must be a non-empty list" in p for p in problems), problems)
+        self.assertTrue(any("`source` must be a pack or source name" in p for p in problems), problems)
 
-    def test_unreadable_index_is_reported_not_raised(self) -> None:
-        (self.root / "routing/index.json").write_text("{", encoding="utf-8")
-        self.assertTrue(any("unreadable" in p for p in routing_index.check_index(self.root)))
+    def test_array_index_source_is_named(self) -> None:
+        edit(self.root, "routing/index.json", lambda d: d.update(source=["crew"]))
+        self.assertTrue(any("with source 'crew'" in p for p in self.problems()))
+
+    def test_unreadable_index_and_missing_catalogue_are_named(self) -> None:
+        (self.root / "routing/index.json").write_bytes(b"\xff\xfe{")
+        self.assertTrue(any("unreadable" in p for p in self.problems()), self.problems())
+        shutil.copy2(ROOT / "routing/index.json", self.root / "routing/index.json")
+        shutil.rmtree(self.root / "skills")
+        self.assertTrue(any("no skills/ or roles/ directory" in p for p in self.problems()), self.problems())
 
 
 class ThirdPartyListTests(unittest.TestCase):
@@ -129,15 +164,25 @@ class ThirdPartyListTests(unittest.TestCase):
         problems = self.problems(lambda d: d["plugins"][0]["routing"][1]["load"][0].update(name="impeccable-ghost"))
         self.assertTrue(any("'impeccable-ghost' is not in `provides`" in p for p in problems), problems)
 
-    def test_plugin_cannot_take_crews_name_or_repeat(self) -> None:
-        def clash(data):
-            twin = copy.deepcopy(data["plugins"][0])
-            data["plugins"].append(twin)
-        self.assertTrue(any("repeats" in p for p in self.problems(clash)))
+    def test_plugin_cannot_repeat(self) -> None:
+        problems = self.problems(lambda d: d["plugins"].append(copy.deepcopy(d["plugins"][0])))
+        self.assertTrue(any("repeats" in p for p in problems), problems)
 
     def test_harness_without_an_install_location_fails(self) -> None:
         problems = self.problems(lambda d: d["plugins"][0]["locations"].pop("pi"))
-        self.assertTrue(any("locations.pi.skills" in p for p in problems), problems)
+        self.assertTrue(any("`locations` must hold exactly the declared harnesses" in p for p in problems), problems)
+
+    def test_wrongly_typed_fields_are_named_not_raised(self) -> None:
+        def bad(data):
+            data["plugins"][0]["locations"]["codex"] = None
+            data["plugins"][0]["provides"]["agents"] = [{"name": "x"}]
+        problems = self.problems(bad)
+        self.assertTrue(any("`locations.codex`" in p for p in problems), problems)
+        self.assertTrue(any("`provides` must list" in p for p in problems), problems)
+
+    def test_agent_route_with_no_agents_location_applies_nowhere(self) -> None:
+        problems = self.problems(lambda d: d["plugins"][0]["locations"]["claude"].pop("agents"))
+        self.assertTrue(any("applies on no declared harness" in p for p in problems), problems)
 
 
 class InstalledPluginTests(unittest.TestCase):
@@ -146,20 +191,20 @@ class InstalledPluginTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.home = pathlib.Path(self.tmp.name) / "home"
         self.home.mkdir()
-        pin = json.loads((ROOT / "routing/third-party.json").read_text())["plugins"][0]["version"]
-        self.pin = pin
 
     def rows(self) -> dict[str, dict]:
         return {r["check"]: r for r in routing_index.doctor_rows(ROOT, self.home)}
 
-    def test_pinned_installs_are_ok_including_the_codex_metadata_shape(self) -> None:
-        install_skill(self.home, ".claude/skills", f"version: {self.pin}\n")
-        install_skill(self.home, ".agents/skills", f"metadata:\n  version: \"{self.pin}\"\n")
-        install_skill(self.home, ".pi/agent/skills", f"version: {self.pin}\n")
+    def test_pinned_installs_are_ok_and_agent_routes_apply_on_claude_only(self) -> None:
+        install_skill(self.home, ".claude/skills", "version: 4.8.0\n")
+        install_skill(self.home, ".agents/skills", 'metadata:\n  version: "4.8.0"\n')
+        install_skill(self.home, ".pi/agent/skills", "version: 4.8.0\n")
         install_agents(self.home)
         rows = self.rows()
         for harness in ("claude", "codex", "pi"):
             self.assertEqual("OK", rows[f"third-party.impeccable.{harness}"]["status"], rows)
+        self.assertIn("5 of 5 routes apply here", rows["third-party.impeccable.claude"]["fact"])
+        self.assertIn("1 of 5 routes apply here", rows["third-party.impeccable.codex"]["fact"])
 
     def test_behind_ahead_and_absent_are_distinguished_per_harness(self) -> None:
         install_skill(self.home, ".claude/skills", "version: 4.7.0\n")
@@ -167,42 +212,70 @@ class InstalledPluginTests(unittest.TestCase):
         install_agents(self.home)
         rows = self.rows()
         self.assertEqual("DEGRADED", rows["third-party.impeccable.claude"]["status"])
-        self.assertIn("behind the curated pin 4.8.0", rows["third-party.impeccable.claude"]["fact"])
+        self.assertIn("at 4.7.0, behind the curated pin 4.8.0", rows["third-party.impeccable.claude"]["fact"])
         self.assertEqual("DEGRADED", rows["third-party.impeccable.codex"]["status"])
-        self.assertIn("not at the curated pin", rows["third-party.impeccable.codex"]["fact"])
+        self.assertIn("at 4.9.0, ahead of the curated pin 4.8.0", rows["third-party.impeccable.codex"]["fact"])
         self.assertEqual("MISSING", rows["third-party.impeccable.pi"]["status"])
 
-    def test_skill_without_its_agents_is_degraded_on_claude(self) -> None:
-        install_skill(self.home, ".claude/skills", f"version: {self.pin}\n")
+    def test_missing_or_misnamed_agent_degrades_claude(self) -> None:
+        install_skill(self.home, ".claude/skills", "version: 4.8.0\n")
+        self.assertIn("agent impeccable-documenter: impeccable-documenter.md is missing",
+                      self.rows()["third-party.impeccable.claude"]["fact"])
+        install_agents(self.home, rename={"impeccable-documenter": "documenter"})
         row = self.rows()["third-party.impeccable.claude"]
         self.assertEqual("DEGRADED", row["status"])
-        self.assertIn("impeccable-documenter", row["fact"])
+        self.assertIn("frontmatter name is 'documenter'", row["fact"])
 
-    def test_unreadable_version_is_degraded_not_ok(self) -> None:
-        install_skill(self.home, ".claude/skills", "")
-        self.assertEqual("DEGRADED", self.rows()["third-party.impeccable.claude"]["status"])
+    def test_misnamed_installed_skill_degrades(self) -> None:
+        install_skill(self.home, ".claude/skills", "version: 4.8.0\n", name="impeccable-old")
+        install_agents(self.home)
+        self.assertIn("frontmatter name is 'impeccable-old'", self.rows()["third-party.impeccable.claude"]["fact"])
+
+    def test_version_outside_valid_top_level_or_metadata_is_not_read(self) -> None:
+        install_skill(self.home, ".claude/skills", "hooks:\n  version: 4.8.0\n")
+        install_agents(self.home)
+        row = self.rows()["third-party.impeccable.claude"]
+        self.assertEqual("DEGRADED", row["status"])
+        self.assertIn("no X.Y.Z version", row["fact"])
+        (self.home / ".claude/skills/impeccable/SKILL.md").write_text(
+            "---\nname: impeccable\nversion: 4.8.0\nbody without a closing fence\n", encoding="utf-8"
+        )
+        row = self.rows()["third-party.impeccable.claude"]
+        self.assertEqual("DEGRADED", row["status"])
+        self.assertIn("unterminated", row["fact"])
 
 
-class DoctorReportTests(unittest.TestCase):
-    def test_routing_rows_join_and_render_in_the_report(self) -> None:
+class DoctorHandoffTests(unittest.TestCase):
+    def test_cli_json_rows_compose_into_the_doctor_report(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             home, project = pathlib.Path(tmp, "home"), pathlib.Path(tmp, "project")
             home.mkdir()
             project.mkdir()
             install_skill(home, ".claude/skills", "version: 4.7.0\n")
+            done = subprocess.run(
+                [sys.executable, str(SCRIPT), "--home", str(home), "--json"], capture_output=True, text=True
+            )
+            self.assertEqual(0, done.returncode, done.stderr)
             report = compose_doctor_report(
                 inspect_installations(project, home),
                 runtime_comparisons=[],
                 local_slots={"declared": [], "recommended_vocabulary": [], "sources": []},
                 role_postures=[],
                 persona_evidence=[],
-                routing=routing_index.doctor_rows(ROOT, home),
+                routing=json.loads(done.stdout),
             )
             checks = {row["check"]: row for row in report["checks"]}
-            self.assertEqual("OK", checks["routing.index"]["status"])
+            self.assertEqual("OK", checks["routing.third-party-list"]["status"])
             self.assertEqual("DEGRADED", checks["third-party.impeccable.claude"]["status"])
             self.assertIn("impeccable@4.8.0", checks["third-party.impeccable.claude"]["recommendation"])
-            self.assertIn("third-party.impeccable.claude", render_doctor_report(report))
+            rendered = render_doctor_report(report)
+            self.assertIn("| third-party.impeccable.claude | DEGRADED |", rendered)
+            self.assertIn(str(home / ".claude/skills/impeccable/SKILL.md"), rendered)
+
+    def test_json_without_home_is_refused(self) -> None:
+        done = subprocess.run([sys.executable, str(SCRIPT), "--json"], capture_output=True, text=True)
+        self.assertEqual(2, done.returncode)
+        self.assertIn("--json needs --home", done.stderr)
 
 
 if __name__ == "__main__":

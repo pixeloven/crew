@@ -42,9 +42,11 @@ Clear, bounded work gets a short plan and moves: a phase list, acceptance criter
 
 ## Review
 
-When the mechanism or host has a review stage, such as a delivery pipeline that reviews every change, that stage is the review: Lead adds no review layer on top, and reports through the host's contract. Without one, dispatch the Reviewer role before shipping, per `plan-execution`.
+When the mechanism or host has a review stage, such as a delivery pipeline that reviews every change, that stage is the review: Lead adds no review layer on top, and reports through the host's contract. Without one, dispatch the Reviewer role before shipping, per `plan-execution`; working inline, review as a separate pass with the ask in front of you.
 
 ## Workflow shapes
+
+The shapes name roles, not mechanisms. Under a host, its review stage fills each Reviewer step and its delivery fills Ship; working inline, Lead takes each role in turn.
 
 ### Sequential
 

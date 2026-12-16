@@ -6,9 +6,9 @@ requires: []
 expects-local: [protected-seams]
 ---
 
-Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket or is approved in chat, Lead owns it end-to-end.
+Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket or a host's record, or is approved in chat, Lead owns it end-to-end.
 
-Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
+Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, keep the plan, deltas and completion summary in its records, and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
 
 ## Reading a Plan
 
@@ -26,7 +26,7 @@ Dispatch agents per the plan's phase structure:
 - **Parallel phases**: dispatch multiple agents simultaneously; wait for all to complete before the convergence point
 - **Agent selection**: match the task to the right agent role (Implementer for write work, Reviewer for review, Investigator for diagnosis, Researcher for option analysis)
 
-For feature implementation tasks, Implementer works from the spec's plan.md:
+For feature implementation tasks, Implementer works from the plan (standalone, the spec's plan.md; under a host, its task record):
 phases execute in order, each gated by its verification criteria.
 
 ## How a phase proceeds: test first
@@ -60,7 +60,7 @@ If the result is wrong or incomplete, prefer **steering that worker** (resume / 
 
 ## Dispatching a review
 
-When a host's delivery pipeline reviews every change, that stage is the review: dispatch none of your own (see `orchestration-patterns`). Otherwise:
+When a host's delivery pipeline reviews every change, that stage is the review: dispatch none of your own (see `orchestration-patterns`). With no dispatch available, run the review inline as a separate pass with the ask in front of you, using the same hypothesis. Otherwise:
 
 A review dispatched as "review this" returns generic observations. A review dispatched with a hypothesis returns findings.
 
@@ -99,6 +99,6 @@ A plan is complete when:
 - All acceptance criteria across all phases are met
 - All validation gates have passed
 - No unresolved deltas remain
-- A completion summary is posted to the originating ticket or chat session
+- A completion summary is posted where the work came from: the host's record, the originating ticket or the chat session
 
 The completion summary should include: what was done, any deltas that occurred and how they were resolved, and any follow-up issues opened.

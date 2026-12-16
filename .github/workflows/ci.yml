@@ -136,11 +136,12 @@ jobs:
       # scripts/ is here because Codex serves the marketplace HEAD whatever the
       # version, so a script change reaches Codex users with or without a bump;
       # bumping keeps every harness on the same release. packs/ is here because
-      # each pack plugin re-fetches on the same version line.
+      # each pack plugin re-fetches on the same version line. routing/ is here
+      # because a changed pin or route reaches pinned consumers only as a new tag.
       - name: Require a plugin.json version bump when shipped content changes
         env:
           BASE: ${{ github.event.pull_request.base.ref }}
-          SHIPPED_PATHS: skills agents pi-agents roles templates scripts packs
+          SHIPPED_PATHS: skills agents pi-agents roles templates scripts packs routing
         run: |
           set -euo pipefail
           git fetch origin "$BASE" --depth=1 -q

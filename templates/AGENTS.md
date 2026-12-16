@@ -35,6 +35,8 @@ Tool use is pre-approved. **Act, then report** — never pause to ask before:
 
 ## Subagent delegation & routing
 
+> **Under a supervising host.** When this session's task contract names a host that runs workers, request workers through it, keep plans and results in its records, size the plan to the task, and treat its review stage as the review. The routing table, quality gate, isolation and planning model below are this project's standalone defaults.
+
 Delegate by work domain, without asking first. Reach for delegation by default on multi-step or multi-domain work; keep inline execution for single-file edits and quick lookups. Agents carry context via skills — you don't re-explain conventions to them.
 
 > **Delegate on any harness that can.** Claude Code, pi.dev, and OpenAI Codex all support subagent dispatch — Codex acts on this table's instruction to delegate, so treat the table as a request, not a description. On a harness that genuinely cannot dispatch, apply the same skills **inline, solo**; the table still documents which discipline governs which kind of work.

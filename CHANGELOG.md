@@ -31,16 +31,19 @@ Crew carries the host-fit decisions: orchestration that assumes no dispatch mech
 
 ### Added
 
-- **Routing index** (`routing/index.json`): maps a kind of task to the Crew and folded-pack skills and roles to load. The format (`crew-routing-index/1`) is plugin-agnostic, so each skill source can publish its own.
-- **Curated third-party list** (`routing/third-party.json`): a manifest, never vendored code. It starts with Impeccable 4.8.0: source, pinned version, harnesses, install locations per harness, install notes and routing entries for its skill and four helper agents.
-- **`scripts/routing_index.py`**: validates both files and, with `--home`, reports each curated plugin per harness. A test fails the PR when an index entry names a skill or role that does not exist.
-- **Doctor check 10** and `compose_doctor_report(routing=...)`: `routing.index`, `routing.third-party-list` and `third-party.<plugin>.<harness>` rows (OK at the pinned version; DEGRADED when the version differs or an agent file is missing; MISSING when absent).
-- **Acting as a worker** section in the Implementer, Investigator, Researcher, Reviewer and Triage roles: when a host names the role in a worker's instructions, the worker does the work itself and follows the role's conventions.
+- **Routing index** (`routing/index.json`): maps a kind of task to the Crew and folded-pack skills and roles to load, one kind of task per entry. The format (`crew-routing-index/1`) is plugin-agnostic, so each skill source can publish its own.
+- **Curated third-party list** (`routing/third-party.json`): a manifest, never vendored code. It starts with Impeccable 4.8.0: source, pinned version, harnesses, install locations per harness, install notes and routing entries for its skill and four helper agents. A route applies on a harness only when that harness's install location holds what it loads, so the helper-agent routes apply on Claude Code only.
+- **`scripts/routing_index.py`**: validates both files and, with `--home`, reports each curated plugin per harness; `--json` prints Doctor's full rows. A name resolves only when it would load under that name: a skill's frontmatter must match, and a role must render for both harnesses. Malformed input is reported as a named problem. A test fails the PR when an index name stops resolving.
+- **Doctor check 10** and `compose_doctor_report(routing=...)`: `routing.index`, `routing.third-party-list` and `third-party.<plugin>.<harness>` rows (OK at the pinned version; DEGRADED when the version differs or an artifact a route loads is missing or misnamed; MISSING when absent). The pin is read only from a valid top-level `version` or `metadata.version`.
+- **Acting as a worker** section in the Implementer, Investigator, Researcher, Reviewer and Triage roles: when a host names the role in a worker's instructions, the worker does the work itself, starts helpers only when the requester's own words ask, and loads named skills if listed without stalling on a missing one.
+- **Orchestration scenarios** (`tests/scenarios/orchestration-patterns.md`): hosted, standalone, inline and worker-persona cases with pass checklists.
 
 ### Changed
 
 - **Mechanism-neutral orchestration** (`orchestration-patterns`): the dispatch contract, durability, plan depth and review are stated without any harness primitive. When a host orchestrates, its dispatch seam is the mechanism and its review stage is the review. Harness tables, steering and worktree isolation live in `skills/orchestration-patterns/mechanisms.md`, with notes for a host's team of agents and for working inline.
-- **Lead and `plan-execution`** point at the mechanism notes and treat a host's review stage as the review.
+- **Lead** gains an *Under a supervising host* section: dispatch through the host's seam, keep plans and results in its records, size the plan to the task, treat its review stage as the review, and use its workspaces. Vault, ticket, plan-mode and Reviewer steps are marked as standalone defaults, with inline review kept when nothing can dispatch.
+- **`plan-generation`, `plan-execution` and `templates/AGENTS.md`** say the same for hosted sessions and keep their standalone defaults.
+- **Version gate:** `routing/` joins the `version-bump` check's shipped paths, so a changed pin or route ships only as a new tag.
 
 ## 0.67.2
 

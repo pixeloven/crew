@@ -72,9 +72,14 @@ catalogue. Each skill source publishes its own index in this shape
 plugins Crew facilitates: source, exact pinned version, supported harnesses,
 install locations, install notes and routing entries. It is a manifest, not a
 package manager: Crew vendors no third-party code, the machine's provisioning
-installs from the list, and a version bump is a reviewed Crew release. Doctor and
-`python3 scripts/routing_index.py` verify that every index name resolves and that
-each curated plugin is installed at its pin.
+installs from the list, and a version bump is a reviewed Crew release. A route
+applies on a harness only when that harness's install location holds what it
+loads, so Impeccable's four helper-agent routes apply on Claude Code only.
+`python3 scripts/routing_index.py` checks both files statically: every index name
+loads under that name, and every route names what its plugin provides. Add
+`--home <dir>` to also check the installs under that home: each curated plugin at
+its pinned version on each harness, with the agents its routes need. Doctor runs
+both (check 10).
 
 ## Roles as worker personas
 

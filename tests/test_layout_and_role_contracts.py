@@ -872,7 +872,7 @@ class RolePostureTests(unittest.TestCase):
         ]
         self.assertEqual(1, len(shipped))
         self.assertEqual(
-            {"skills", "agents", "pi-agents", "roles", "templates", "scripts", "packs"}, set(shipped[0])
+            {"skills", "agents", "pi-agents", "roles", "templates", "scripts", "packs", "routing"}, set(shipped[0])
         )
 
     def test_every_runtime_knob_is_observably_rejected(self) -> None:
@@ -916,11 +916,6 @@ class RoleWorkerPersonaTests(unittest.TestCase):
             sorted(self.WORKER_ROLES),
             sorted(p.parent.name for p in (ROOT / "roles").glob("[!_]*/body.md") if "include: worker-persona" in p.read_text()),
         )
-
-    def test_persona_section_tells_the_worker_to_do_the_work_itself(self) -> None:
-        text = self.SHARED.read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("## Acting as a worker\n"))
-        self.assertIn("**Do the work yourself.**", text)
 
 
 class RoleReportingContractTests(unittest.TestCase):
