@@ -27,7 +27,9 @@ A change is **low** risk only when every gate holds:
 
 | | Low (all gates hold) | Medium (gate 2, 3, 5 or 6 fails) | High (gate 4 or 7 fails, or destructive or irreversible) |
 |---|---|---|---|
-| **Clearly aligned** | **Auto:** an authorized agent may merge it, records it in the merge log, and tells the maintainer afterwards | **Approve:** a one-line summary and a link; wait for the maintainer's merge word | **Review:** the maintainer reads the change before any merge word |
+| **Clearly aligned** | **Approve:** a one-line summary and a link; wait for the maintainer's merge word | **Approve:** a one-line summary and a link; wait for the maintainer's merge word | **Review:** the maintainer reads the change before any merge word |
 | **Alignment unclear** | **Decision:** ask the maintainer the requirement question; the pull request waits | Decision | Decision |
+
+No agent merges on its own. Every merge waits for the maintainer's merge word; the gates set how much the maintainer reads first.
 
 Never waive a failing or missing check unless the maintainer names that check. When torn between two levels, use the stricter one.
