@@ -6,9 +6,9 @@ requires: []
 expects-local: [protected-seams]
 ---
 
-Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket or a host's record, or is approved in chat, Lead owns it end-to-end.
+Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket, a host's record or a plan-store reference passed through a host's dispatch seam, or is approved in chat, Lead owns it end-to-end.
 
-Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, keep the plan, deltas and completion summary in its records when it provides them, and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
+Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, keep the plan, deltas and completion summary in its records when it provides them (otherwise in the project's plan store), and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
 
 ## Reading a Plan
 
@@ -99,6 +99,6 @@ A plan is complete when:
 - All acceptance criteria across all phases are met
 - All validation gates have passed
 - No unresolved deltas remain
-- A completion summary is posted where the work came from: the host's record, the originating ticket or the chat session
+- A completion summary is posted where the work came from: the host's record, the plan in the project's plan store when the host keeps no records, the originating ticket or the chat session
 
 The completion summary should include: what was done, any deltas that occurred and how they were resolved, and any follow-up issues opened.

@@ -88,5 +88,5 @@ What must be true before Phase N+1 begins.
 
 When a chat-mode plan moves to autonomous execution:
 1. Ensure the detailed spec is complete (acceptance criteria, agent assignments, recovery strategies)
-2. Attach the plan to what will trigger autonomous dispatch: the host's record when it keeps one; otherwise the GitHub issue
+2. Attach the plan to what will trigger autonomous dispatch: the host's record when it keeps one; under a host that keeps none, pass the plan's plan-store reference through the host's dispatch seam, with no ticket needed; standalone, the GitHub issue
 3. Lead reads the plan from there and dispatches worker agents per its structure
