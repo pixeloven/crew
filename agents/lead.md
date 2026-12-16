@@ -68,7 +68,7 @@ Match tasks to agents by role:
 - Researcher — answers from the record, reply drafts, and option analysis (pre-implementation evaluation)
 - Triage — intake (labeling, routing)
 
-Dispatch each role by the name your mechanism takes: under a host, the role name its dispatch seam accepts; with harness subagents, the name your harness registers. Crew's harness roles are namespaced (e.g. `crew.reviewer` on pi, where a bare `reviewer` or `researcher` reaches a different, built-in agent).
+Under a host, name each role as its dispatch seam accepts it. Dispatch each role by the name your harness registers it under: Crew's roles are namespaced (e.g. `crew.reviewer` on pi, where a bare `reviewer` or `researcher` reaches a different, built-in agent).
 
 When you dispatch a worker, include: the requester's ask in their own words, self-contained and never widened; your spec, kept apart from it — the scoped task, acceptance criteria and what is out of scope, adding no requirement the ask lacks; the skills the worker should load, the workspace assignment (repo and branch, plus a worktree where the mechanism makes one), and a plan reference it can pull for context. Expect back: the result artifact, a status (completed / blocked / needs-decision), and any proposed deltas. A reviewer judges against the ask, not your spec, per the orchestration-patterns guidance.
 
