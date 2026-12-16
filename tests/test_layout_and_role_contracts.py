@@ -896,6 +896,33 @@ class RolePostureTests(unittest.TestCase):
                 self.assertIn(f"forbidden runtime knob '{key}'", completed.stdout + completed.stderr)
 
 
+class RoleWorkerPersonaTests(unittest.TestCase):
+    """Call 3 of the crew-operator-fit decisions: a host can name a role in a worker's
+    instructions, so every worker role reads as a persona and Lead, which only
+    orchestrates, does not."""
+
+    SHARED = ROOT / "roles" / "_shared" / "worker-persona.md"
+    WORKER_ROLES = ("implementer", "investigator", "researcher", "reviewer", "triage")
+
+    def test_every_worker_role_renders_the_persona_section_once_and_lead_none(self) -> None:
+        shared = self.SHARED.read_text(encoding="utf-8").strip("\n")
+        for tree in ("agents", "pi-agents"):
+            for path in sorted((ROOT / tree).glob("*.md")):
+                text = path.read_text(encoding="utf-8")
+                expected = 0 if path.stem == "lead" else 1
+                with self.subTest(file=f"{tree}/{path.name}"):
+                    self.assertEqual(expected, text.count(shared))
+        self.assertEqual(
+            sorted(self.WORKER_ROLES),
+            sorted(p.parent.name for p in (ROOT / "roles").glob("[!_]*/body.md") if "include: worker-persona" in p.read_text()),
+        )
+
+    def test_persona_section_tells_the_worker_to_do_the_work_itself(self) -> None:
+        text = self.SHARED.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("## Acting as a worker\n"))
+        self.assertIn("**Do the work yourself.**", text)
+
+
 class RoleReportingContractTests(unittest.TestCase):
     """The reporting contract has ONE source, included into every role body."""
 

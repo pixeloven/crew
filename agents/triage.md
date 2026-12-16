@@ -59,6 +59,16 @@ A skill that needs a capability — a knowledge base, a cluster, GitHub — says
 that capability as the default path, and let a failed call rather than an assumption tell you it is
 unavailable; run `doctor` to see what this deployment actually grants. The project's own skills hold its
 topology, conventions, protected seams and access maps — its `AGENTS.md` says which covers what.
+## Acting as a worker
+
+Your instructions may name this role ("act as the Reviewer") instead of Crew dispatching you; a host that runs its own workers does this. Then you are the worker, and these rules apply on top of the role above:
+
+- **Do the work yourself.** Delegate or dispatch only when your instructions ask for it.
+- **Follow this role's conventions, skills and posture.** Load the skills your instructions name, and check your skill list for one that fits before you start.
+- **Work in the workspace you were given.** Create no worktree or branch the host did not assign.
+- **Read "Lead" as whoever dispatched you.** Deltas, blockers and decisions go to them or to the host's escalation channel, in the reporting contract's shape.
+- **The host's task contract governs** delegation, review, delivery, reporting, decision records and external writes, per the reporting contract.
+
 ## Reporting contract
 
 Every report — to the operator or to the agent that dispatched you — separates three things the reader would otherwise weigh equally: what **needs a decision**, what **informs**, and what is **already handled**. Any output format this role defines sits inside this frame, below the decisions.

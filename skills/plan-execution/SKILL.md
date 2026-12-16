@@ -56,9 +56,11 @@ You do not see a worker's intermediate output — only its final result (see `or
 - Check that no protected seams were crossed without flagging (per the project's protected-seams registry skill, if it defines one)
 - Check that the validation gate condition is satisfied before advancing
 
-If the result is wrong or incomplete, prefer **steering that worker** (resume / follow-up, per the harness table in `orchestration-patterns`) over dispatching a fresh one — the resumed worker keeps its context.
+If the result is wrong or incomplete, prefer **steering that worker** (resume / follow-up, per the mechanism notes in `orchestration-patterns`) over dispatching a fresh one — the resumed worker keeps its context.
 
 ## Dispatching a review
+
+When a host's delivery pipeline reviews every change, that stage is the review: dispatch none of your own (see `orchestration-patterns`). Otherwise:
 
 A review dispatched as "review this" returns generic observations. A review dispatched with a hypothesis returns findings.
 

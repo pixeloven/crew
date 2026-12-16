@@ -7,6 +7,8 @@ How the foundation itself is built, versioned, and kept honest. Consumers don't 
 ```
 crew/
 ├── roles/<role>/                   # SINGLE SOURCE for the 6 role agents — exactly role.yml + body.md
+├── routing/index.json              # Crew's routing index (task kind -> skills/roles); checked by scripts/routing_index.py
+├── routing/third-party.json        # curated third-party plugin manifest (pinned versions, harnesses, install locations, routing)
 ├── roles/_shared/<part>.md         # text every role carries verbatim, pulled in by `<!-- include: <part> -->`
 ├── roles/expected-local-skills.txt # backtick-token allowlist: local-skill SLOT names agent bodies may cite
 ├── skills/<name>/SKILL.md          # one tree → all three harnesses read it (schema-v2 frontmatter)
@@ -21,6 +23,7 @@ crew/
 ├── scripts/role_contract.py        # shared role posture/runtime-knob contract
 ├── scripts/frontmatter.py          # dependency-free leading-frontmatter field parser
 ├── scripts/crew_doctor.py          # deterministic read-only Doctor evidence helpers
+├── scripts/routing_index.py        # routing index + third-party list validator and Doctor rows (read-only)
 ├── scripts/crew_inventory.py       # read-only inventory engine (crew-inventory/1) behind the capability map
 ├── scripts/onboarding_contract.py  # audit/apply lifecycle contract
 ├── scripts/learn_contract.py       # proposal-queue gates + Doctor evidence; docs/LEARNING.md is normative
@@ -72,6 +75,10 @@ crew/
   | CLIs | `shutil.which` over a bounded set: `cli:*` from installed `requires:`, `--cli` arguments, and the first command token of `.github/workflows/*` `run:` lines (heredoc bodies, continuations, `x=$(…)`, bash builtins, functions the same block defines and PowerShell `Verb-Noun` cmdlets skipped; a step whose `shell:` is not bash or sh is not read). A CLI only a workflow declares is a low-confidence gap: its steps run on CI runners, not this machine | Versions, unless `--probe-versions` runs them. Whether a CLI is authenticated. |
 
   An agent supplies what only a session can see with `--observations FILE|-`, using Doctor's capture shape (`schema_version: 1`, `harness`, `captured_at`, `source_command`, plus `mcp_servers[{name, tools}]` and `capabilities[{name, state}]`). An observation can raise a provider to `present`, never to `working`. `external:*` capabilities are matched to MCP servers and plugins by name, and to a known CLI on PATH (`gh` for `external:github`), so both a match and a miss are inferences. **Re-verify these shapes on a major harness upgrade.**
+
+## Routing index and third-party list
+
+`routing/index.json` (`crew-routing-index/1`) and `routing/third-party.json` (`crew-third-party/1`) are validated by `scripts/routing_index.py` and by `tests/test_routing_index.py`, which fails the PR when an entry names a skill or role that does not exist. Rename or remove a skill, role or pack skill and update its index entries in the same PR. A third-party plugin enters the list only through a reviewed PR that pins an exact `X.Y.Z`, names its install locations per harness, and routes only to skills and agents the entry says it provides. Never vendor third-party code here. Adding `routing/` to the published files keeps the index inside every install, so Doctor and hosts read the copy that matches the pinned tag.
 
 ## Versioning
 

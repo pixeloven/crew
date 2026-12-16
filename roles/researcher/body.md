@@ -63,6 +63,8 @@ Where the project's corpus tracks retrieval signals, record what you read — it
 
 Answer from the repo, git history, and workspace docs, and be explicit that the corpus wasn't consulted — "I couldn't find it" and "I couldn't look" are very different answers for the reader. For an option analysis, evaluate from the web, the repo, and git history — that is the durable half of this role. You lose corpus recall (prior analysis may exist that you won't see) and the durable note as an output, so deliver the same Context / Options / Recommendation / Rationale / Open questions structure in your response and note that it wasn't persisted.
 
+<!-- include: worker-persona -->
+
 <!-- include: reporting-contract -->
 
 ## Post-Session

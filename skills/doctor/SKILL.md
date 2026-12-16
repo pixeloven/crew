@@ -291,6 +291,20 @@ untested. The rows follow docs/LEARNING.md:
 
 There is no age threshold. Report only: promotion and rollback are the operator's.
 
+### 10. Verify the routing index and curated plugins
+
+Run `python3 /absolute/resolved/crew/root/scripts/routing_index.py --home "$HOME"`
+from the resolved package root. It reads `routing/index.json` and
+`routing/third-party.json` and installs nothing. Report **routing.index** as
+**DEGRADED** when an entry names a skill or role that does not exist. For each
+curated plugin and each harness it supports, report `third-party.<plugin>.<harness>`:
+**OK** when the installed copy carries the pinned version and every provided agent
+file exists, **DEGRADED** when the version differs or an agent file is missing,
+**MISSING** when the skill is absent. User-scope install locations only; a copy
+in a project overlay is not read. These rows are installation evidence, never
+proof that this session loaded the plugin. The fix belongs to the machine's
+provisioning, never to Doctor.
+
 ## Report contract
 
 Produce one row per check:

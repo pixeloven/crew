@@ -3809,6 +3809,7 @@ def compose_doctor_report(
     moved_skill_refs: dict[str, Any] | None = None,
     inventory: dict[str, Any] | None = None,
     proposals: dict[str, Any] | None = None,
+    routing: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compose all Doctor checks into one deterministic, non-persisted report.
 
@@ -3821,6 +3822,7 @@ def compose_doctor_report(
     `inventory` (a `crew-inventory/1` document) adds `inventory.capability-map`.
     `proposals` (from `learn_contract.inspect_proposals`) adds the proposals.* and
     learned.skills rows; omitted, it adds none.
+    `routing` (from `routing_index.doctor_rows`) adds the routing.* and third-party.* rows.
     """
     report = deepcopy(installation_report)
     checks = report["checks"]
@@ -3964,6 +3966,8 @@ def compose_doctor_report(
         checks.extend(_moved_skill_checks(moved_skill_refs, packs or []))
     if inventory is not None:
         checks.append(_capability_map_check(inventory))
+    if routing is not None:
+        checks.extend(routing)
     if proposals is not None:
         checks.extend(_proposal_checks(proposals))
 

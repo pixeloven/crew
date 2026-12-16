@@ -19,6 +19,29 @@ pin and the new tag to decide whether the bump is safe. The other sections
 (`Added`, `Changed`, `Fixed`) carry the full detail. Older sections predate the
 convention and are not backfilled.
 
+## 0.68.0
+
+Crew carries the host-fit decisions: orchestration that assumes no dispatch mechanism, a routing index, a curated third-party plugin list, roles that read as worker personas, and Doctor checks for both lists.
+
+### Consumer impact
+
+- **Renamed or moved:** None. The harness primitive tables and worktree isolation notes in `orchestration-patterns` moved to its `mechanisms.md`.
+- **Removed:** None
+- **Action needed:** None. A consumer that installs plugins from Crew's curated list reads `routing/third-party.json` at the tag it pins.
+
+### Added
+
+- **Routing index** (`routing/index.json`): maps a kind of task to the Crew and folded-pack skills and roles to load. The format (`crew-routing-index/1`) is plugin-agnostic, so each skill source can publish its own.
+- **Curated third-party list** (`routing/third-party.json`): a manifest, never vendored code. It starts with Impeccable 4.8.0: source, pinned version, harnesses, install locations per harness, install notes and routing entries for its skill and four helper agents.
+- **`scripts/routing_index.py`**: validates both files and, with `--home`, reports each curated plugin per harness. A test fails the PR when an index entry names a skill or role that does not exist.
+- **Doctor check 10** and `compose_doctor_report(routing=...)`: `routing.index`, `routing.third-party-list` and `third-party.<plugin>.<harness>` rows (OK at the pinned version; DEGRADED when the version differs or an agent file is missing; MISSING when absent).
+- **Acting as a worker** section in the Implementer, Investigator, Researcher, Reviewer and Triage roles: when a host names the role in a worker's instructions, the worker does the work itself and follows the role's conventions.
+
+### Changed
+
+- **Mechanism-neutral orchestration** (`orchestration-patterns`): the dispatch contract, durability, plan depth and review are stated without any harness primitive. When a host orchestrates, its dispatch seam is the mechanism and its review stage is the review. Harness tables, steering and worktree isolation live in `skills/orchestration-patterns/mechanisms.md`, with notes for a host's team of agents and for working inline.
+- **Lead and `plan-execution`** point at the mechanism notes and treat a host's review stage as the review.
+
 ## 0.67.2
 
 Four skills reword prohibitions so each line leads with the action to take.

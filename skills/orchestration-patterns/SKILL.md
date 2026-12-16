@@ -1,40 +1,48 @@
 ---
 name: orchestration-patterns
-description: Use when planning multi-agent work, dispatching workers, or splitting and reconverging a task. Covers sequential, parallel, and mixed execution, dispatch packets, convergence, writer isolation, and harness bindings.
+description: Use when planning multi-agent work, dispatching workers, or splitting and reconverging a task. Covers the mechanism-neutral dispatch contract, sequential, parallel and mixed shapes, dispatch packets, convergence and host review.
 tier: concept
 requires: []
 ---
 
-## The model: hub-and-spoke, bound to your harness
+## The contract: dispatch a role, get a result
 
-One agent (Lead) dispatches typed workers, each with isolated context, and mediates convergence itself. Workers return results; they do not talk to each other.
+One agent (Lead) hands a scoped unit of work to a worker acting as a role, receives a result, handles any deltas, and escalates what is not its to decide. That is the whole contract, and no step assumes how the worker is started. A worker may be a harness subagent, a process a host supervises, or Lead itself working inline.
 
-That is a **policy choice with evidence behind it**, not a limitation to work around. Every harness this foundation supports converges on parent-spawns-typed-children with isolated context and structured results. Peer-to-peer between agents is either absent or scoped to one runtime, and cross-instance agent-to-agent messaging exists nowhere. Designs that assume a swarm will not port.
+| Step | What happens |
+|---|---|
+| Dispatch | Name the role, hand over the ask and a scoped spec (the dispatch packet below) |
+| Result | The worker returns an artifact, a status (`completed` / `blocked` / `needs-decision`) and any proposed deltas |
+| Deltas | Classify and record each one per `delta-handling` |
+| Escalate | Scope, risk, rollback and seam crossings go to the requester |
+| Converge | Check every worker's acceptance criteria before the next phase starts |
 
-Two layers, and keeping them apart is what makes this durable:
+Workers return results to whoever dispatched them; they do not coordinate with each other. Two layers keep this durable:
 
-- **Judgment stays here, and is harness-agnostic** — how to decompose a plan, what a dispatch must carry, when to converge, which deviations escalate, what "done" means. No harness supplies any of it.
-- **Mechanism belongs to the harness** — how a worker is spawned, isolated, steered, and awaited. Bind to what your harness actually provides rather than describing dispatch in prose.
+- **Judgment lives here and is the same everywhere:** how to decompose a plan, what a dispatch must carry, when to converge, which deltas escalate, what "done" means.
+- **Mechanism belongs to whatever starts the workers:** how a worker is spawned, isolated, steered, awaited and recorded. [Mechanism notes](mechanisms.md) cover harness subagents, a host's team of agents, and working inline.
 
-When the two conflict, the harness wins on mechanism and this skill wins on judgment.
+When the two conflict, the mechanism wins on mechanism and this skill wins on judgment. State a plan in roles and acceptance criteria, never in one mechanism's calls, so the same plan runs on any of them.
 
-## Binding mechanism to your harness
+## Choosing and binding a mechanism
 
-Look these up before relying on them; harness capabilities move faster than documentation about them (see the verification-date rule in `agent-platform-design`).
+1. **A host that supervises workers is the mechanism.** If your task contract names a host that dispatches by role, request workers through it and use its records, isolation and steering. Do not start a second dispatch system beside it.
+2. **Otherwise use the harness's own dispatch.** This is the standalone default; look up its primitives before relying on them, because harness capabilities move faster than documentation about them (see the verification-date rule in `agent-platform-design`).
+3. **With neither, work inline.** Apply each role's discipline in turn, say so, and keep the same plan and acceptance criteria.
 
-| Need | Claude Code | pi.dev | Codex |
-|---|---|---|---|
-| Dispatch a worker | subagent dispatch; `workflows/` for scripted fan-out | `workflowScript` — `runs.run(key, {agent, task})` | `spawn_agent(role)` from `.codex/agents/*.toml` |
-| Fan out and await | `pipeline()` / parallel dispatch | `runs.all([...])` — every child settles, ordered outcomes | parallel `spawn_agent` + `wait_agent` |
-| Isolate a writer | `isolation: worktree` (**base defaults to the repo default branch, not parent HEAD**) | `worktree: true` | per-role `sandbox_mode` |
-| Correct mid-run | `SendMessage` (auto-resumes, full history retained) | `steer` / `follow_up` | `followup_task` |
-| Stop | `TaskStop` (by spawned name) | — | `interrupt_agent` |
-| Gate on a check | acceptance criteria in the dispatch | `gate: "<command>"` | acceptance criteria in the dispatch |
-| Carry state across dispatches | the plan store | mission `state.get/set` | the plan store |
+Only some mechanisms can stop a worker or carry state between dispatches. If a plan depends on either, check first and bound the work instead.
 
-**Where a harness gives you a primitive, use it** — a scripted fan-out that awaits its children is more reliable than prose instructing an agent to remember to wait. **Where it doesn't, the judgment sections below still apply.**
+## Durability follows the mechanism
 
-Two asymmetries worth designing around: only some harnesses can *stop* a worker, and only some carry durable state between dispatches. If a plan depends on either, check first and fall back to bounding the work instead.
+Plans, decisions and results live where the mechanism keeps records. When a host provides records, write them there. Standalone, they live in the project's plan store (see `plan-generation`). Never keep a parallel copy beside a host's record.
+
+## Plan depth matches the work
+
+Clear, bounded work gets a short plan and moves: a phase list, acceptance criteria and a dispatch. Spend a full plan on work that is unclear, wide, or hard to reverse. A single bounded task needs no multi-phase plan; skip it, as `plan-generation` describes.
+
+## Review
+
+When the mechanism or host has a review stage, such as a delivery pipeline that reviews every change, that stage is the review: Lead adds no review layer on top, and reports through the host's contract. Without one, dispatch the Reviewer role before shipping, per `plan-execution`.
 
 ## Workflow shapes
 
@@ -64,7 +72,7 @@ Lead ─────┤                              ├─→ Reviewer → Ship
 Use parallel when:
 - Work items are genuinely independent (no shared state, no ordering dependency)
 - The plan explicitly expresses parallelism
-- Sandboxing is confirmed (git worktrees, separate namespaces)
+- Each writer has its own isolated copy of the workspace
 
 ### Mixed
 
@@ -85,15 +93,15 @@ Plans must express parallelism and convergence explicitly:
 Phases 2A and 2B can run concurrently.
 
 ### Phase 2A — Python changes
-- Agent: Implementer
+- Role: Implementer
 - Acceptance criteria: `uv run pytest` passes
 
 ### Phase 2B — K8s manifest changes
-- Agent: Implementer
+- Role: Implementer
 - Acceptance criteria: `kubectl kustomize build` passes
 
 ## Phase 3: Review (begins only when 2A and 2B are both complete)
-- Agent: Reviewer
+- Role: Reviewer
 ```
 
 Never imply parallelism — state it. Never imply convergence — state the condition.
@@ -106,20 +114,15 @@ Before advancing from a parallel phase:
 - Check for conflicts (same file modified by two agents)
 - If conflicts exist: resolve before advancing — this is a delta requiring human review
 
-## Sandboxing parallel Implementers
+## Isolating parallel writers
 
-Multiple Implementers writing code simultaneously need isolation. Use the harness's isolation primitive rather than assuming branches:
+Multiple Implementers writing at once each need an isolated copy of the workspace; how that copy is made is the mechanism's job ([mechanism notes](mechanisms.md)). Whatever the mechanism:
 
-- **Claude Code** — `isolation: worktree` on the agent. **Landmine:** its base defaults to the repo's *default branch*, not the parent's HEAD (`worktree.baseRef: "fresh"`). Dispatching mid-plan therefore branches off `main` and silently loses the plan's in-progress work unless you set `baseRef: "head"`.
-- **pi.dev** — `worktree: true` on the run.
-- **Codex** — per-role `sandbox_mode` in `.codex/agents/*.toml`.
-
-Then, whatever the primitive:
 - No shared mutable state in the workspace
-- PRs are independent — they can be reviewed and merged separately
+- Changes are independent: they can be reviewed and merged separately
 - Lead coordinates merge ordering if there are dependencies
 
-Use isolation for genuinely parallel independent work; for ordinary single-agent in-repo implementation, write to the current tree.
+For ordinary single-agent in-repo work, write to the current tree.
 
 ## The dispatch packet
 
@@ -128,14 +131,12 @@ A worker starts cold. It does not inherit your conversation, your reasoning, or 
 1. **The ask** — what the requester asked, in their own words, plus any boundary they stated. Make it self-contained: when it points at a report, decision or PR ("do items 2 and 4 of the review"), write in the substance of what it points at, because a pointer hands over prose that may since have gone stale. Never widen it into a general goal or an enumerated coverage list; a widened ask is a different contract.
 2. **Your spec** — one scoped unit, small enough that a wrong result is cheap to discard: build instructions, acceptance criteria checkable **from the returned artifact alone** (if verifying requires having watched the work, the criteria are wrong), and what is explicitly out of scope.
 3. **Context that isn't obvious from the artifacts** — the constraint you know and the worker can't infer.
-4. **Where to work** — repo, branch, worktree.
+4. **Where to work** — repo, branch, workspace.
 5. **A plan reference** it can pull for the wider picture.
 
 Keep the ask and the spec apart, under separate headings, so the worker can tell whose words are whose. **A reviewer judges the result against the ask.** The spec narrows the ask into work; it cannot add a requirement the ask lacks. A requirement you think the ask is missing is a question for the requester, not an acceptance criterion. A reviewer's falsification brief — the claim to try to break — is spec, not ask.
 
-Expect back: the artifact, a status (`completed` / `blocked` / `needs-decision`), and any proposed deltas.
-
-**When a result is wrong, prefer steering that worker over dispatching a fresh one** where the harness supports it — the resumed worker keeps its context; a new one starts cold and repeats the discovery.
+A dispatch stands alone: the next agent sees only what you put in it.
 
 ## Inter-agent handoff
 
@@ -144,20 +145,8 @@ When handing off between agents (sequential), include in the handoff:
 2. What the next agent needs to know (context that isn't obvious from the artifacts)
 3. The ask, carried forward unchanged, and the acceptance criteria for the next phase
 
-Write the dispatch so it stands alone: the next agent sees only what you put in it.
+## You get the final result, not the work
 
-## Steer or inspect a worker — you get its final result, not its intermediate output
-
-A dispatching agent receives the worker's **final result**; intermediate tool calls and output stay inside the worker. Design around that: bound the work rather than watching it, and use the steering primitives below when a result needs correcting.
-
-| Need | Claude Code | pi.dev | Codex |
-|---|---|---|---|
-| Correct a worker mid-run | `SendMessage` (auto-resumes a completed agent, full history retained) | `steer` / `follow_up` | `followup_task` |
-| Stop a worker | `TaskStop` (by the name the agent was spawned with) | — | `interrupt_agent` |
-| Inspect what's running | sibling roster (**snapshot at spawn time** — later agents are invisible) | `subagent_wait` `details.completions` | `list_agents`, `/agent` |
-
-Verify these against your harness's current docs before relying on an absence — this table is a point-in-time snapshot and the harnesses move.
-
-Design implication: bound the work instead of watching it. Give each dispatch a scope small enough that a wrong result is cheap, acceptance criteria checkable from the returned artifact alone, and — where the harness supports it — a turn or budget cap. When a returned result is wrong or incomplete, prefer resuming/steering that worker over re-dispatching a fresh one: the resumed agent retains its context, a new one starts cold.
+A dispatching agent receives the worker's **final result**; intermediate steps stay inside the worker. Bound the work instead of watching it: give each dispatch a scope small enough that a wrong result is cheap, and acceptance criteria checkable from the returned artifact alone. When a returned result is wrong or incomplete, prefer steering that same worker over dispatching a fresh one where the mechanism supports it: a resumed worker keeps its context, a new one starts cold and repeats the discovery. Where it does not, put the correction and the prior result into the new packet.
 
 Runtime-level failure signalling (exit codes, result-file contracts, retry policy) belongs to the consumer's agent-runtime local skill, not here — it is a property of a specific autonomous runtime, not of dispatch.
