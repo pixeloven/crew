@@ -10,10 +10,11 @@ nothing and starts no process.
 
 A name resolves only when a harness would load it under that name: a skill's
 SKILL.md frontmatter must parse and carry the same `name` and a description, and
-a role must render to both `agents/<role>.md` and `pi-agents/<role>.md` with that
-`name`. A third-party route applies on a harness only when the harness's install
-location can hold everything the route loads; an agent route therefore applies
-only where `locations.<harness>.agents` is declared.
+a role must render to `agents/<role>.md` with that `name` and to
+`pi-agents/<role>.md` registering as `crew.<role>` (pi-subagents' package
+identity). A third-party route applies on a harness only when the harness's
+install location can hold everything the route loads; an agent route therefore
+applies only where `locations.<harness>.agents` is declared.
 """
 
 from __future__ import annotations
@@ -27,9 +28,11 @@ import textwrap
 from typing import Any
 
 try:
-    from .frontmatter import ScalarParseError, parse_simple_mapping, read_frontmatter
+    from .frontmatter import ScalarParseError, frontmatter_block, parse_simple_mapping
+    from .role_contract import PI_PACKAGE_NAME, pi_role_identity
 except ImportError:  # Direct script execution.
-    from frontmatter import ScalarParseError, parse_simple_mapping, read_frontmatter
+    from frontmatter import ScalarParseError, frontmatter_block, parse_simple_mapping
+    from role_contract import PI_PACKAGE_NAME, pi_role_identity
 
 INDEX_PATH = "routing/index.json"
 THIRD_PARTY_PATH = "routing/third-party.json"
@@ -38,8 +41,13 @@ THIRD_PARTY_SCHEMA = "crew-third-party/1"
 OWN_SOURCE = "crew"
 KINDS = ("skill", "role", "agent")
 HARNESSES = ("claude", "codex", "pi")
-ROLE_RENDERS = ("agents", "pi-agents")
+# Each rendered tree, and the package a harness prefixes to the role's name there.
+ROLE_RENDERS = {"agents": None, "pi-agents": PI_PACKAGE_NAME}
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+# The parser hands back a block mapping as its source text, which a quoted or
+# folded scalar can imitate; only this line form, at top level, opens a mapping.
+METADATA_BLOCK = re.compile(r"^metadata:[ \t]*(?:#.*)?$", re.MULTILINE)
+VERSION_SLOT = "{version}"
 
 
 def _text(value: Any) -> bool:
@@ -55,47 +63,74 @@ def _load(path: pathlib.Path) -> tuple[Any, str | None]:
         return None, f"{path.name} is unreadable: {error}"
 
 
-def _frontmatter(path: pathlib.Path) -> tuple[dict[str, Any] | None, str | None]:
-    try:
-        return read_frontmatter(path)
-    except (OSError, UnicodeDecodeError) as error:
-        return None, f"unreadable: {error}"
-
-
-def identity_problem(path: pathlib.Path, name: str, *, description: bool = True) -> str | None:
-    """Why `path` would not load as `name`, or None when its frontmatter says it would."""
+def read_document(path: pathlib.Path) -> tuple[dict[str, Any] | None, str, str | None]:
+    """One read of a Markdown file: its frontmatter fields and source block, or why it has none."""
     if not path.is_file():
-        return f"{path.name} is missing"
-    metadata, error = _frontmatter(path)
+        return None, "", f"{path.name} is missing"
+    try:
+        block, error = frontmatter_block(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as error:
+        return None, "", f"unreadable: {error}"
     if error:
-        return error
-    if metadata.get("name") != name:
-        return f"frontmatter name is {metadata.get('name')!r}, not {name!r}"
-    if description and not _text(metadata.get("description")):
+        return None, "", error
+    try:
+        return parse_simple_mapping(block), block, None
+    except ScalarParseError as error:
+        return None, "", f"invalid YAML frontmatter: {error}"
+
+
+def name_problem(fields: dict[str, Any], name: str, *, registers_as: str | None = None) -> str | None:
+    """Why parsed frontmatter would not load as `name`, or None. `registers_as` checks pi's package identity instead."""
+    if registers_as is not None:
+        identity = pi_role_identity(fields)
+        if identity != registers_as:
+            return f"registers on pi as {identity!r}, not {registers_as!r}"
+    elif fields.get("name") != name:
+        return f"frontmatter name is {fields.get('name')!r}, not {name!r}"
+    if not _text(fields.get("description")):
         return "frontmatter has no description"
     return None
 
 
-def _skill_names(base: pathlib.Path) -> dict[str, str | None]:
-    return {d.name: identity_problem(d / "SKILL.md", d.name) for d in sorted(base.iterdir()) if d.is_dir()}
+def identity_problem(path: pathlib.Path, name: str, *, registers_as: str | None = None) -> str | None:
+    """Why `path` would not load as `name`, or None when its frontmatter says it would."""
+    fields, _, error = read_document(path)
+    return error or name_problem(fields, name, registers_as=registers_as)
+
+
+def _subdirectories(base: pathlib.Path, problems: list[str]) -> list[pathlib.Path]:
+    try:
+        return sorted(d for d in base.iterdir() if d.is_dir())
+    except OSError as error:
+        problems.append(f"{base} cannot be listed: {error}")
+        return []
 
 
 def crew_catalogue(root: pathlib.Path) -> tuple[dict[str, Any], list[str]]:
     """Every skill and role directory under `root`, each mapped to why it would not load (None when it would)."""
     if not (root / "skills").is_dir() or not (root / "roles").is_dir():
         return {"skills": {}, "roles": {}}, [f"{root} has no skills/ or roles/ directory"]
-    skills = {OWN_SOURCE: _skill_names(root / "skills")}
-    for pack in sorted((root / "packs").glob("*/skills")):
-        skills[pack.parent.name] = _skill_names(pack)
+    problems: list[str] = []
+    bases = {OWN_SOURCE: root / "skills"}
+    if (root / "packs").is_dir():
+        bases.update((pack.name, pack / "skills") for pack in _subdirectories(root / "packs", problems)
+                     if (pack / "skills").is_dir())
+    skills = {
+        source: {d.name: identity_problem(d / "SKILL.md", d.name) for d in _subdirectories(base, problems)}
+        for source, base in bases.items()
+    }
     roles: dict[str, str | None] = {}
-    for role in sorted(d for d in (root / "roles").iterdir() if d.is_dir() and not d.name.startswith("_")):
-        problems = [
+    for role in _subdirectories(root / "roles", problems):
+        if role.name.startswith("_"):
+            continue
+        found = [
             f"{tree}/{role.name}.md: {problem}"
-            for tree in ROLE_RENDERS
-            if (problem := identity_problem(root / tree / f"{role.name}.md", role.name))
+            for tree, package in ROLE_RENDERS.items()
+            if (problem := identity_problem(root / tree / f"{role.name}.md", role.name,
+                                            registers_as=f"{package}.{role.name}" if package else None))
         ]
-        roles[role.name] = "; ".join(problems) or None
-    return {"skills": skills, "roles": roles}, []
+        roles[role.name] = "; ".join(found) or None
+    return {"skills": skills, "roles": roles}, problems
 
 
 def _entry_shape(entries: Any, label: str) -> list[str]:
@@ -191,6 +226,8 @@ def _plugin_problems(plugin: Any, number: int) -> list[str]:
         errors.append(f"{where}: `source` must be an https URL")
     if not isinstance(plugin.get("version"), str) or not SEMVER.match(plugin["version"]):
         errors.append(f"{where}: `version` must be an exact pinned X.Y.Z, never a range or `latest`")
+    if "release" in plugin and (not isinstance(plugin["release"], str) or plugin["release"].count(VERSION_SLOT) != 1):
+        errors.append(f"{where}: `release` must name the upstream tag with {VERSION_SLOT} once, so it follows the pin")
     if not isinstance(plugin.get("install"), dict) or not _text(plugin["install"].get("method")):
         errors.append(f"{where}: `install.method` must say how the machine's provisioning installs it")
     harnesses = plugin.get("harnesses")
@@ -258,17 +295,27 @@ def check_third_party(root: pathlib.Path) -> list[str]:
     return load_third_party(root)[1]
 
 
-def installed_version(skill_file: pathlib.Path) -> tuple[str | None, str | None]:
-    """The version in a skill's valid frontmatter, at top level or as `metadata.version`, or why it has none."""
-    metadata, error = _frontmatter(skill_file)
-    if error:
-        return None, error
-    version = metadata.get("version")
-    if version is None and isinstance(metadata.get("metadata"), str):
-        try:
-            version = parse_simple_mapping(textwrap.dedent(metadata["metadata"])).get("version")
-        except ScalarParseError as nested:
-            return None, f"invalid metadata block: {nested}"
+def release_tag(plugin: dict[str, Any]) -> str | None:
+    """The upstream release a validated plugin's pin selects, when the list names one."""
+    return plugin["release"].replace(VERSION_SLOT, plugin["version"]) if "release" in plugin else None
+
+
+def installed_version(fields: dict[str, Any], block: str) -> tuple[str | None, str | None]:
+    """The X.Y.Z in parsed frontmatter, at top level or in a `metadata` mapping, or why it has none.
+
+    `block` is the frontmatter's source, which tells a block mapping from a scalar that reads like one.
+    """
+    version = fields.get("version")
+    if version is None and "metadata" in fields:
+        nested = fields["metadata"]
+        if isinstance(nested, str) and METADATA_BLOCK.search(block):
+            try:
+                nested = parse_simple_mapping(textwrap.dedent(nested))
+            except ScalarParseError as error:
+                return None, f"invalid metadata block: {error}"
+        if not isinstance(nested, dict):
+            return None, "frontmatter `metadata` is not a mapping"
+        version = nested.get("version")
     if not isinstance(version, str) or not SEMVER.match(version):
         return None, "frontmatter carries no X.Y.Z version"
     return version, None
@@ -296,6 +343,7 @@ def _row(check: str, status: str, fact: str, inference: str, recommendation: str
 
 def _install_row(plugin: dict[str, Any], harness: str, home: pathlib.Path) -> dict[str, Any]:
     name, pin = plugin["name"], plugin["version"]
+    release = f" (upstream release {tag})" if (tag := release_tag(plugin)) else ""
     where = plugin["locations"][harness]
     check = f"third-party.{name}.{harness}"
     skills_dir = _expand(where["skills"], home)
@@ -305,14 +353,15 @@ def _install_row(plugin: dict[str, Any], harness: str, home: pathlib.Path) -> di
     if missing:
         return _row(check, "MISSING", f"{name} skill {', '.join(missing)} is not installed for {harness}",
                     "workers on this harness cannot load it",
-                    f"Install {name}@{pin} for {harness} through the machine's provisioning", sources)
+                    f"Install {name}@{pin}{release} for {harness} through the machine's provisioning", sources)
     problems: list[str] = []
     for path in skill_files:
-        identity = identity_problem(path, path.parent.name)
-        version, error = installed_version(path)
-        if identity:
-            problems.append(f"skill {path.parent.name}: {identity}")
-        elif error:
+        fields, block, error = read_document(path)
+        if not error:
+            error = name_problem(fields, path.parent.name)
+        if not error:
+            version, error = installed_version(fields, block)
+        if error:
             problems.append(f"skill {path.parent.name}: {error}")
         elif version != pin:
             direction = "behind" if _version_key(version) < _version_key(pin) else "ahead of"
@@ -328,7 +377,7 @@ def _install_row(plugin: dict[str, Any], harness: str, home: pathlib.Path) -> di
     if problems:
         return _row(check, "DEGRADED", f"{name} on {harness}: " + "; ".join(problems),
                     "routes on this harness may load something other than the reviewed release",
-                    f"Reinstall {name}@{pin} for {harness} through the machine's provisioning, "
+                    f"Reinstall {name}@{pin}{release} for {harness} through the machine's provisioning, "
                     "or bump the pin in a reviewed Crew release", sources)
     applies = f"{len(routes)} of {len(plugin['routing'])} routes apply here"
     if len(routes) < len(plugin["routing"]):
@@ -338,10 +387,21 @@ def _install_row(plugin: dict[str, Any], harness: str, home: pathlib.Path) -> di
                 "installation evidence only; it does not show that this session loaded the plugin", "", sources)
 
 
-def doctor_rows(root: pathlib.Path, home: pathlib.Path) -> list[dict[str, Any]]:
-    """Doctor rows for the index and each curated plugin on each harness it supports. Read-only, user scope."""
+def load_lists(root: pathlib.Path) -> dict[str, tuple[Any, list[str]]]:
+    """One validated read of both files, so the exit status and every row describe the same documents."""
+    return {"index": load_index(root), "third_party": load_third_party(root)}
+
+
+def doctor_rows(
+    root: pathlib.Path, home: pathlib.Path, lists: dict[str, tuple[Any, list[str]]] | None = None
+) -> list[dict[str, Any]]:
+    """Doctor rows for the index and each curated plugin on each harness it supports. Read-only, user scope.
+
+    Pass `lists` from `load_lists` to report on documents already read.
+    """
+    lists = lists or load_lists(root)
     rows: list[dict[str, Any]] = []
-    _, problems = load_index(root)
+    _, problems = lists["index"]
     rows.append(
         _row("routing.index", "DEGRADED", "; ".join(problems),
              "workers routed by this index may be sent to a skill or role that does not load",
@@ -350,7 +410,7 @@ def doctor_rows(root: pathlib.Path, home: pathlib.Path) -> list[dict[str, Any]]:
         else _row("routing.index", "OK", "every entry in Crew's routing index names a skill or role that loads",
                   "the index and this package's catalogue agree", "", [str(root / INDEX_PATH)])
     )
-    plugins, problems = load_third_party(root)
+    plugins, problems = lists["third_party"]
     if problems:
         rows.append(_row("routing.third-party-list", "DEGRADED", "; ".join(problems),
                          "the curated list cannot be trusted to install or route",
@@ -377,16 +437,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.json and not args.home:
         parser.error("--json needs --home")
     root = pathlib.Path(args.root).resolve()
-    entries, index_problems = load_index(root)
-    _, list_problems = load_third_party(root)
-    problems = index_problems + list_problems
+    lists = load_lists(root)
+    entries, index_problems = lists["index"]
+    problems = index_problems + lists["third_party"][1]
     if args.json:
-        print(json.dumps(doctor_rows(root, pathlib.Path(args.home)), indent=2))
+        print(json.dumps(doctor_rows(root, pathlib.Path(args.home), lists), indent=2))
         return 1 if problems else 0
     for problem in problems:
         print(f"FAIL {problem}")
     if args.home:
-        for row in doctor_rows(root, pathlib.Path(args.home)):
+        for row in doctor_rows(root, pathlib.Path(args.home), lists):
             print(f"{row['status']:9} {row['check']}: {row['fact']}")
     if not problems:
         print(f"routing index and third-party list ok ({len(entries)} entries)")

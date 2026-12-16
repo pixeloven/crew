@@ -658,16 +658,24 @@ def parse_simple_mapping(text: str, *, flat: bool = False) -> dict[str, Any]:
     return values
 
 
-def read_frontmatter(path: pathlib.Path) -> tuple[dict[str, Any] | None, str | None]:
-    """Read only the leading `---` YAML block from a Markdown file."""
-    lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
+def frontmatter_block(text: str) -> tuple[str | None, str | None]:
+    """The source text of a Markdown document's leading `---` YAML block, or why it has none."""
+    lines = text.splitlines()
     if not lines or lines[0] != "---":
         return None, "missing leading YAML frontmatter"
     try:
         end = lines.index("---", 1)
     except ValueError:
         return None, "unterminated YAML frontmatter"
+    return "\n".join(lines[1:end]), None
+
+
+def read_frontmatter(path: pathlib.Path) -> tuple[dict[str, Any] | None, str | None]:
+    """Read only the leading `---` YAML block from a Markdown file."""
+    block, error = frontmatter_block(pathlib.Path(path).read_text(encoding="utf-8"))
+    if error:
+        return None, error
     try:
-        return parse_simple_mapping("\n".join(lines[1:end])), None
+        return parse_simple_mapping(block), None
     except ScalarParseError as error:
         return None, f"invalid YAML frontmatter: {error}"

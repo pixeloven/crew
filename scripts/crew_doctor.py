@@ -3502,6 +3502,7 @@ def inspect_role_postures(
             WRITE_POSTURES,
             claude_role_identity,
             effective_posture,
+            pi_role_identity,
         )
     except ImportError:
         from role_contract import (
@@ -3510,6 +3511,7 @@ def inspect_role_postures(
             WRITE_POSTURES,
             claude_role_identity,
             effective_posture,
+            pi_role_identity,
         )
 
     package_root = pathlib.Path(package_root)
@@ -3540,14 +3542,9 @@ def inspect_role_postures(
                 if not resolved_name:
                     unresolved_roles.append(path)
                     continue
-                # pi-subagents registers `<package>.<name>`, or the bare name
-                # when no package is declared. Only `package: crew` with the
-                # same name shadows a Crew role; anything else is a separate
-                # agent beside it.
-                identity = resolved_name
-                package = metadata.get("package") if harness == "pi" else None
-                if isinstance(package, str) and package.strip():
-                    identity = f"{package.strip()}.{resolved_name}"
+                # Only `package: crew` with the same name shadows a Crew role
+                # on pi; anything else is a separate agent beside it.
+                identity = pi_role_identity(metadata) if harness == "pi" else resolved_name
                 consumer_roles.setdefault(identity, []).append((resolved_name, path))
         for name in EXPECTED_ROLE_NAMES:
             identity = f"{PI_PACKAGE_NAME}.{name}" if harness == "pi" else name

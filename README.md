@@ -69,8 +69,9 @@ and roles to load, so a brief writer or a host can name them without reading the
 catalogue. Each skill source publishes its own index in this shape
 (`crew-routing-index/1`); Crew's covers Crew and its folded packs.
 [`routing/third-party.json`](routing/third-party.json) is the curated list of
-plugins Crew facilitates: source, exact pinned version, supported harnesses,
-install locations, install notes and routing entries. It is a manifest, not a
+plugins Crew facilitates: source, exact pinned version (an upstream release tag,
+when named, is derived from it), supported harnesses, install locations, install
+notes and routing entries. It is a manifest, not a
 package manager: Crew vendors no third-party code, the machine's provisioning
 installs from the list, and a version bump is a reviewed Crew release. A route
 applies on a harness only when that harness's install location holds what it

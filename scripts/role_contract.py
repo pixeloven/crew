@@ -63,6 +63,17 @@ DISPATCH = {
 }
 
 
+def pi_role_identity(metadata: dict) -> str | None:
+    """The name pi-subagents registers a role file under: `<package>.<name>`, or the bare `name` with no package."""
+    name = metadata.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return None
+    package = metadata.get("package")
+    if isinstance(package, str) and package.strip():
+        return f"{package.strip()}.{name.strip()}"
+    return name.strip()
+
+
 def claude_role_identity(value: object) -> str | None:
     """Return a normalized Claude role identity when its syntax is supported."""
     if not isinstance(value, str):

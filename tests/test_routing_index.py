@@ -4,8 +4,11 @@ Intent source: crew-operator-fit decisions, call 1 (routing index, Crew as the
 third-party plugin hub, Doctor verifies index names and pinned installs).
 """
 
+import contextlib
 import copy
+import io
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -18,6 +21,8 @@ from scripts.crew_doctor import compose_doctor_report, inspect_installations, re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/routing_index.py"
+# The drift tests pin their own manifest, so a reviewed bump of the shipped pin leaves them standing.
+PIN = "4.8.0"
 # The installed Impeccable 4.8.0 skill's frontmatter fields, description shortened.
 IMPECCABLE_FIELDS = (
     'description: "Use when the user wants to design, redesign, critique or polish a frontend interface."\n'
@@ -40,6 +45,13 @@ def skeleton(tmp: pathlib.Path) -> pathlib.Path:
         shutil.copytree(ROOT / tree, root / tree)
     for pack in (ROOT / "packs").iterdir():
         shutil.copytree(pack / "skills", root / "packs" / pack.name / "skills")
+    return root
+
+
+def pinned_skeleton(tmp: pathlib.Path) -> pathlib.Path:
+    """A skeleton whose curated Impeccable entry is pinned to PIN."""
+    root = skeleton(tmp)
+    edit(root, "routing/third-party.json", lambda d: d["plugins"][0].update(version=PIN))
     return root
 
 
@@ -110,6 +122,21 @@ class IndexTests(unittest.TestCase):
         (self.root / "pi-agents/triage.md").unlink()
         self.assertTrue(any("role 'triage' would not load: pi-agents/triage.md" in p for p in self.problems()), self.problems())
 
+    def test_pi_render_must_register_as_the_crew_package_role(self) -> None:
+        path = self.root / "pi-agents/triage.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("package: crew\n", "", 1), encoding="utf-8")
+        self.assertTrue(
+            any("pi-agents/triage.md: registers on pi as 'triage', not 'crew.triage'" in p for p in self.problems()),
+            self.problems(),
+        )
+
+    @unittest.skipIf(os.geteuid() == 0, "root lists any directory")
+    def test_unlistable_skill_directory_is_named_not_raised(self) -> None:
+        skills = self.root / "packs/infra-skills/skills"
+        skills.chmod(0)
+        self.addCleanup(skills.chmod, 0o755)
+        self.assertTrue(any("infra-skills/skills cannot be listed" in p for p in self.problems()), self.problems())
+
     def test_pack_skill_resolves_only_in_its_own_pack(self) -> None:
         def move(data):
             for entry in data["entries"]:
@@ -160,6 +187,14 @@ class ThirdPartyListTests(unittest.TestCase):
         problems = self.problems(lambda d: d["plugins"][0].update(version="^4.8.0"))
         self.assertTrue(any("exact pinned X.Y.Z" in p for p in problems), problems)
 
+    def test_release_tag_follows_the_pin(self) -> None:
+        problems = self.problems(lambda d: d["plugins"][0].update(release="skill-v4.8.0"))
+        self.assertTrue(any("`release` must name the upstream tag with {version} once" in p for p in problems), problems)
+        edit(self.root, "routing/third-party.json", lambda d: d["plugins"][0].update(release="skill-v{version}", version="4.9.0"))
+        plugins, problems = routing_index.load_third_party(self.root)
+        self.assertEqual([], problems)
+        self.assertEqual("skill-v4.9.0", routing_index.release_tag(plugins[0]))
+
     def test_routing_to_something_the_plugin_does_not_provide_fails(self) -> None:
         problems = self.problems(lambda d: d["plugins"][0]["routing"][1]["load"][0].update(name="impeccable-ghost"))
         self.assertTrue(any("'impeccable-ghost' is not in `provides`" in p for p in problems), problems)
@@ -189,11 +224,12 @@ class InstalledPluginTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        self.root = pinned_skeleton(pathlib.Path(self.tmp.name))
         self.home = pathlib.Path(self.tmp.name) / "home"
         self.home.mkdir()
 
     def rows(self) -> dict[str, dict]:
-        return {r["check"]: r for r in routing_index.doctor_rows(ROOT, self.home)}
+        return {r["check"]: r for r in routing_index.doctor_rows(self.root, self.home)}
 
     def test_pinned_installs_are_ok_and_agent_routes_apply_on_claude_only(self) -> None:
         install_skill(self.home, ".claude/skills", "version: 4.8.0\n")
@@ -244,16 +280,51 @@ class InstalledPluginTests(unittest.TestCase):
         self.assertEqual("DEGRADED", row["status"])
         self.assertIn("unterminated", row["fact"])
 
+    def test_metadata_version_is_read_only_from_a_mapping(self) -> None:
+        install_agents(self.home)
+        install_skill(self.home, ".claude/skills", "metadata: {version: 4.8.0, author: pbakaus}\n")
+        self.assertEqual("OK", self.rows()["third-party.impeccable.claude"]["status"])
+        for scalar in ('metadata: "  version: 4.8.0"\n', "metadata: >\n  version: 4.8.0\n"):
+            with self.subTest(scalar=scalar):
+                install_skill(self.home, ".claude/skills", scalar)
+                row = self.rows()["third-party.impeccable.claude"]
+                self.assertEqual("DEGRADED", row["status"])
+                self.assertIn("frontmatter `metadata` is not a mapping", row["fact"])
+
+    def test_cli_reads_each_list_and_installed_skill_once(self) -> None:
+        install_skill(self.home, ".claude/skills", "version: 4.8.0\n")
+        install_agents(self.home)
+        skill = self.home / ".claude/skills/impeccable/SKILL.md"
+        calls = {"index": 0, "third_party": 0, "skill": 0}
+
+        def counting(key, function):
+            def wrapper(*args, **kwargs):
+                if key != "skill" or args[0] == skill:
+                    calls[key] += 1
+                return function(*args, **kwargs)
+            return wrapper
+
+        for name, key in (("load_index", "index"), ("load_third_party", "third_party"), ("read_document", "skill")):
+            original = getattr(routing_index, name)
+            setattr(routing_index, name, counting(key, original))
+            self.addCleanup(setattr, routing_index, name, original)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = routing_index.main([str(self.root), "--home", str(self.home), "--json"])
+        self.assertEqual(0, code)
+        self.assertEqual({"index": 1, "third_party": 1, "skill": 1}, calls)
+        self.assertEqual("OK", {r["check"]: r for r in json.loads(out.getvalue())}["third-party.impeccable.claude"]["status"])
+
 
 class DoctorHandoffTests(unittest.TestCase):
     def test_cli_json_rows_compose_into_the_doctor_report(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            root = pinned_skeleton(pathlib.Path(tmp))
             home, project = pathlib.Path(tmp, "home"), pathlib.Path(tmp, "project")
             home.mkdir()
             project.mkdir()
             install_skill(home, ".claude/skills", "version: 4.7.0\n")
             done = subprocess.run(
-                [sys.executable, str(SCRIPT), "--home", str(home), "--json"], capture_output=True, text=True
+                [sys.executable, str(SCRIPT), str(root), "--home", str(home), "--json"], capture_output=True, text=True
             )
             self.assertEqual(0, done.returncode, done.stderr)
             report = compose_doctor_report(
@@ -267,7 +338,8 @@ class DoctorHandoffTests(unittest.TestCase):
             checks = {row["check"]: row for row in report["checks"]}
             self.assertEqual("OK", checks["routing.third-party-list"]["status"])
             self.assertEqual("DEGRADED", checks["third-party.impeccable.claude"]["status"])
-            self.assertIn("impeccable@4.8.0", checks["third-party.impeccable.claude"]["recommendation"])
+            self.assertIn("impeccable@4.8.0 (upstream release skill-v4.8.0)",
+                          checks["third-party.impeccable.claude"]["recommendation"])
             rendered = render_doctor_report(report)
             self.assertIn("| third-party.impeccable.claude | DEGRADED |", rendered)
             self.assertIn(str(home / ".claude/skills/impeccable/SKILL.md"), rendered)
