@@ -90,6 +90,8 @@ Each finding cites the file and line number(s). Vague findings ("this seems off"
 
 A PR without a description fails the test-plan-adequacy check. Open with "Pass with required changes" and require a PR body that includes summary + test plan + linked issue.
 
+<!-- include: worker-persona -->
+
 <!-- include: reporting-contract -->
 
 ## Post-Session

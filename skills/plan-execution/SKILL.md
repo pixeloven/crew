@@ -6,9 +6,9 @@ requires: []
 expects-local: [protected-seams]
 ---
 
-Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket or is approved in chat, Lead owns it end-to-end.
+Plan execution is Lead's primary autonomous-mode responsibility. When a plan arrives via ticket, a host's record or a plan-store reference passed through a host's dispatch seam, or is approved in chat, Lead owns it end-to-end.
 
-Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
+Under a supervising host, its task contract decides what this skill would: when it defines delegation, review or delivery, dispatch, review and ship the way it says, keep the plan, deltas and completion summary in its records when it provides them (otherwise in the project's plan store), and use the steps below only for what it leaves undefined, per the reporting contract's *A supervising host's contract wins* rule. An unattended escalation records the decision and stops rather than waiting.
 
 ## Reading a Plan
 
@@ -26,7 +26,7 @@ Dispatch agents per the plan's phase structure:
 - **Parallel phases**: dispatch multiple agents simultaneously; wait for all to complete before the convergence point
 - **Agent selection**: match the task to the right agent role (Implementer for write work, Reviewer for review, Investigator for diagnosis, Researcher for option analysis)
 
-For feature implementation tasks, Implementer works from the spec's plan.md:
+For feature implementation tasks, Implementer works from the plan (the spec's plan.md, or the host's task record when it keeps one):
 phases execute in order, each gated by its verification criteria.
 
 ## How a phase proceeds: test first
@@ -56,9 +56,11 @@ You do not see a worker's intermediate output — only its final result (see `or
 - Check that no protected seams were crossed without flagging (per the project's protected-seams registry skill, if it defines one)
 - Check that the validation gate condition is satisfied before advancing
 
-If the result is wrong or incomplete, prefer **steering that worker** (resume / follow-up, per the harness table in `orchestration-patterns`) over dispatching a fresh one — the resumed worker keeps its context.
+If the result is wrong or incomplete, prefer **steering that worker** (resume / follow-up, per the mechanism notes in `orchestration-patterns`) over dispatching a fresh one — the resumed worker keeps its context.
 
 ## Dispatching a review
+
+When a host's delivery pipeline reviews every change, that stage is the review: dispatch none of your own (see `orchestration-patterns`). A host that dispatches workers but reviews nothing has no review stage: dispatch the Reviewer through its seam. With no dispatch available, run the review inline as a separate pass with the ask in front of you, using the same hypothesis. Otherwise:
 
 A review dispatched as "review this" returns generic observations. A review dispatched with a hypothesis returns findings.
 
@@ -97,6 +99,6 @@ A plan is complete when:
 - All acceptance criteria across all phases are met
 - All validation gates have passed
 - No unresolved deltas remain
-- A completion summary is posted to the originating ticket or chat session
+- A completion summary is posted where the work came from: the host's record, the plan in the project's plan store when the host keeps no records, the originating ticket or the chat session
 
 The completion summary should include: what was done, any deltas that occurred and how they were resolved, and any follow-up issues opened.

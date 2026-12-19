@@ -53,6 +53,8 @@ For scheduled sweeps: produce a summary even when everything is clean. A clean s
 
 Escalate to the operator (via Lead, or the project's incident channel) when the investigation reveals a secret leak or compliance issue, multiple protected-seam crossings suggesting a structural problem, or a fix that requires a destructive operation.
 
+<!-- include: worker-persona -->
+
 <!-- include: reporting-contract -->
 
 ## Post-Session

@@ -291,6 +291,30 @@ untested. The rows follow docs/LEARNING.md:
 
 There is no age threshold. Report only: promotion and rollback are the operator's.
 
+### 10. Verify the routing index and curated plugins
+
+Run `python3 /absolute/resolved/crew/root/scripts/routing_index.py --home "$HOME" --json`
+from the resolved package root and pass the rows it prints to
+`compose_doctor_report` as `routing=`. It reads `routing/index.json`,
+`routing/third-party.json` and the installed files, and installs nothing.
+
+- **routing.index** is **DEGRADED** when an entry names a skill or role that
+  would not load under that name (on pi, a role must register as
+  `crew.<role>`).
+- **routing.third-party-list** is **DEGRADED** when the curated list is
+  malformed, and then no install rows follow.
+- **third-party.<plugin>.<harness>**, one per curated plugin and harness it
+  supports: **OK** when the installed skill carries the pinned version, at top
+  level or in a `metadata` mapping, and every agent the harness's routes load
+  resolves; **DEGRADED** when a version differs
+  or an artifact is missing or misnamed; **MISSING** when the skill is absent.
+  An agent route applies only on a harness whose location declares an agents
+  directory, so its absence elsewhere is not a finding.
+
+User-scope install locations only; a copy in a project overlay is not read. These rows are installation evidence, never
+proof that this session loaded the plugin. The fix belongs to the machine's
+provisioning, never to Doctor.
+
 ## Report contract
 
 Produce one row per check:

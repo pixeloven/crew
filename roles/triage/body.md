@@ -51,6 +51,8 @@ A skill that needs a capability — a knowledge base, a cluster, GitHub — says
 that capability as the default path, and let a failed call rather than an assumption tell you it is
 unavailable; run `doctor` to see what this deployment actually grants. The project's own skills hold its
 topology, conventions, protected seams and access maps — its `AGENTS.md` says which covers what.
+<!-- include: worker-persona -->
+
 <!-- include: reporting-contract -->
 
 ## Post-Session

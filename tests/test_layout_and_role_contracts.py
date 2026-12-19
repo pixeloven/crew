@@ -872,7 +872,7 @@ class RolePostureTests(unittest.TestCase):
         ]
         self.assertEqual(1, len(shipped))
         self.assertEqual(
-            {"skills", "agents", "pi-agents", "roles", "templates", "scripts", "packs"}, set(shipped[0])
+            {"skills", "agents", "pi-agents", "roles", "templates", "scripts", "packs", "routing"}, set(shipped[0])
         )
 
     def test_every_runtime_knob_is_observably_rejected(self) -> None:
@@ -894,6 +894,28 @@ class RolePostureTests(unittest.TestCase):
                 )
                 self.assertNotEqual(0, completed.returncode)
                 self.assertIn(f"forbidden runtime knob '{key}'", completed.stdout + completed.stderr)
+
+
+class RoleWorkerPersonaTests(unittest.TestCase):
+    """Call 3 of the crew-operator-fit decisions: a host can name a role in a worker's
+    instructions, so every worker role reads as a persona and Lead, which only
+    orchestrates, does not."""
+
+    SHARED = ROOT / "roles" / "_shared" / "worker-persona.md"
+    WORKER_ROLES = ("implementer", "investigator", "researcher", "reviewer", "triage")
+
+    def test_every_worker_role_renders_the_persona_section_once_and_lead_none(self) -> None:
+        shared = self.SHARED.read_text(encoding="utf-8").strip("\n")
+        for tree in ("agents", "pi-agents"):
+            for path in sorted((ROOT / tree).glob("*.md")):
+                text = path.read_text(encoding="utf-8")
+                expected = 0 if path.stem == "lead" else 1
+                with self.subTest(file=f"{tree}/{path.name}"):
+                    self.assertEqual(expected, text.count(shared))
+        self.assertEqual(
+            sorted(self.WORKER_ROLES),
+            sorted(p.parent.name for p in (ROOT / "roles").glob("[!_]*/body.md") if "include: worker-persona" in p.read_text()),
+        )
 
 
 class RoleReportingContractTests(unittest.TestCase):
@@ -987,10 +1009,12 @@ class RoleReportingContractTests(unittest.TestCase):
 
 class QualifiedDispatchTests(unittest.TestCase):
     """Wherever a role or the template says whom to dispatch, it says the name is
-    namespaced: on pi a bare `reviewer`/`researcher` is pi-subagents' built-in."""
+    namespaced: on pi a bare `reviewer`/`researcher` is pi-subagents' built-in.
+    The sentence starts after its verb so Lead can scope it to standalone
+    dispatch, where a host's seam names roles its own way."""
 
     SENTENCE = (
-        "Dispatch each role by the name your harness registers it under: Crew's roles are "
+        "each role by the name your harness registers it under: Crew's roles are "
         "namespaced (e.g. `crew.reviewer` on pi, where a bare `reviewer` or `researcher` "
         "reaches a different, built-in agent)."
     )

@@ -19,6 +19,32 @@ pin and the new tag to decide whether the bump is safe. The other sections
 (`Added`, `Changed`, `Fixed`) carry the full detail. Older sections predate the
 convention and are not backfilled.
 
+## 0.68.0
+
+Crew carries the host-fit decisions: orchestration that assumes no dispatch mechanism, a routing index, a curated third-party plugin list, roles that read as worker personas, and Doctor checks for both lists.
+
+### Consumer impact
+
+- **Renamed or moved:** None. The harness primitive tables and worktree isolation notes in `orchestration-patterns` moved to its `mechanisms.md`.
+- **Removed:** None
+- **Action needed:** None. A consumer that installs plugins from Crew's curated list reads `routing/third-party.json` at the tag it pins.
+
+### Added
+
+- **Routing index** (`routing/index.json`): maps a kind of task to the Crew and folded-pack skills and roles to load, one kind of task per entry. The format (`crew-routing-index/1`) is plugin-agnostic, so each skill source can publish its own.
+- **Curated third-party list** (`routing/third-party.json`): a manifest, never vendored code. It starts with Impeccable 4.8.0: source, pinned version, the upstream release tag derived from that pin, harnesses, install locations per harness, install notes and routing entries for its skill and four helper agents. A route applies on a harness only when that harness's install location holds what it loads, so the helper-agent routes apply on Claude Code only.
+- **`scripts/routing_index.py`**: validates both files and, with `--home`, reports each curated plugin per harness; `--json` prints Doctor's full rows. A name resolves only when it would load under that name: a skill's frontmatter must match, and a role must render for Claude Code and register as `crew.<role>` on pi. Malformed input and unlistable folders are reported as named problems, and one read of each file feeds both the exit status and the rows. A test fails the PR when an index name stops resolving.
+- **Doctor check 10** and `compose_doctor_report(routing=...)`: `routing.index`, `routing.third-party-list` and `third-party.<plugin>.<harness>` rows (OK at the pinned version; DEGRADED when the version differs or an artifact a route loads is missing or misnamed; MISSING when absent). The pin is read only from a valid top-level `version` or a `version` inside a `metadata` mapping; a quoted or folded `metadata` scalar is not a mapping.
+- **Acting as a worker** section in the Implementer, Investigator, Researcher, Reviewer and Triage roles: when a host names the role in a worker's instructions, the worker does the work itself, starts helpers only when the requester's own words ask, and loads named skills if listed without stalling on a missing one. The reporting contract's host rule now says a host can forbid a worker's helpers but cannot permit one by itself.
+- **Orchestration scenarios** (`tests/scenarios/orchestration-patterns.md`): hosted (with and without a review stage, and a host that keeps no records), standalone, no-dispatch and worker-persona cases, each naming the files its session holds, with pass checklists.
+
+### Changed
+
+- **Mechanism-neutral orchestration** (`orchestration-patterns`): the dispatch contract, durability, plan depth and review are stated without any harness primitive. When a host orchestrates, its dispatch seam is the mechanism and its review stage, where it has one, is the review; a host that dispatches but reviews nothing gets a Reviewer through its seam. Harness tables, steering and worktree isolation live in `skills/orchestration-patterns/mechanisms.md`, with notes for a host's team of agents and for working inline.
+- **Lead** gains an *Under a supervising host* section: dispatch through the host's seam, keep plans and results in its records when it provides them (otherwise in the project's plan store, passing the plan's reference through the host's seam with no ticket needed), size the plan to the task, treat its review stage, where it has one, as the review, and use its workspaces. Vault, ticket, plan-mode, harness naming and Reviewer steps are marked as standalone defaults. With nothing to dispatch, Lead still edits nothing: it takes the read-only roles itself, reviews as a separate pass, and hands write steps back as a plan.
+- **`plan-generation`, `plan-execution` and `templates/AGENTS.md`** say the same for hosted sessions and keep their standalone defaults.
+- **Version gate:** `routing/` joins the `version-bump` check's shipped paths, so a changed pin or route ships only as a new tag.
+
 ## 0.67.2
 
 Four skills reword prohibitions so each line leads with the action to take.

@@ -17,6 +17,8 @@ Generate a plan when:
 
 Skip the plan for single-step, bounded tasks that can be executed immediately without approval.
 
+Under a supervising host, a single bounded task it hands you needs only its spec. When the host provides records, they replace the vault, issue and plan store named below: draft, revise and keep the plan there. A host that keeps no records leaves the plan in the project's plan store.
+
 ## Plan Structure
 
 Plans follow progressive elaboration. Start with a high-level checklist; refine into a detailed spec before autonomous execution.
@@ -71,7 +73,7 @@ What must be true before Phase N+1 begins.
 
 - Human-readable prose for the high-level; structured sections for the detailed spec
 - Markdown with consistent section headers — both humans and Lead can parse it
-- For feature implementation tasks: the plan (a plan-mode outcome persisted to the vault) is the execution contract for Implementer; `plan-execution` covers how it runs
+- For feature implementation tasks: the plan (a plan-mode outcome persisted to the plan store, or the host's record when it keeps one) is the execution contract for Implementer; `plan-execution` covers how it runs
 - Express parallelism explicitly: "Phases A and B can run concurrently"
 - Express convergence explicitly: "Phase C begins only when A and B are both complete"
 
@@ -86,5 +88,5 @@ What must be true before Phase N+1 begins.
 
 When a chat-mode plan moves to autonomous execution:
 1. Ensure the detailed spec is complete (acceptance criteria, agent assignments, recovery strategies)
-2. Attach the plan to the GitHub issue that will trigger autonomous dispatch
-3. Lead reads the plan from the ticket and dispatches worker agents per its structure
+2. Attach the plan to what will trigger autonomous dispatch: the host's record when it keeps one; under a host that keeps none, pass the plan's plan-store reference through the host's dispatch seam, with no ticket needed; standalone, the GitHub issue
+3. Lead reads the plan from there and dispatches worker agents per its structure

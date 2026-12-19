@@ -35,6 +35,8 @@ Tool use is pre-approved. **Act, then report** — never pause to ask before:
 
 ## Subagent delegation & routing
 
+> **Under a supervising host.** When this session's task contract names a host that runs workers, request workers through it, keep plans and results in its records when it provides them (otherwise in the project's plan store), size the plan to the task, and treat its review stage, when it has one, as the review; a host that reviews nothing still gets the `reviewer` step, through the host. The routing table, quality gate, isolation and planning model below are this project's standalone defaults.
+
 Delegate by work domain, without asking first. Reach for delegation by default on multi-step or multi-domain work; keep inline execution for single-file edits and quick lookups. Agents carry context via skills — you don't re-explain conventions to them.
 
 > **Delegate on any harness that can.** Claude Code, pi.dev, and OpenAI Codex all support subagent dispatch — Codex acts on this table's instruction to delegate, so treat the table as a request, not a description. On a harness that genuinely cannot dispatch, apply the same skills **inline, solo**; the table still documents which discipline governs which kind of work.
@@ -174,9 +176,10 @@ Under a supervising host:
   host — a fleet tool, a CI job, a scheduler — and the task contract it was given
   defines delegation, review, delivery, reporting, decision records, external
   writes or knowledge capture, the host's contract governs that concern over
-  this file and over any skill. The trigger is the session's own task contract,
-  not a setting in this repository; what the contract leaves undefined, this
-  file still governs.
+  this file and over any skill. On delegation, a worker's host contract can only
+  narrow: it can forbid helpers, but starting one still takes the requester's
+  own words. The trigger is the session's own task contract, not a setting in
+  this repository; what the contract leaves undefined, this file still governs.
 - **Unattended, record and stop.** When no human will answer during the run, a
   pause cannot wait for a reply. Record the decision needed, in the
   decisions-first shape above with its key, in the channel the host names (the

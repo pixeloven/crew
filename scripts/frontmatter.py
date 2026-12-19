@@ -34,6 +34,14 @@ TIMESTAMP = re.compile(
 SEXAGESIMAL = re.compile(r"^[+-]?[0-9][0-9_]*(?::[0-5]?[0-9])+$")
 
 
+class NestedBlock(str):
+    """A field written as a nested block mapping, kept as its validated source text.
+
+    It is still a `str` for callers that only carry it; `nested_scalar` reads a
+    top-level field out of it. A quoted or folded scalar is never one.
+    """
+
+
 class ScalarParseError(ValueError):
     """Raised when a supported scalar contains invalid YAML syntax."""
 
@@ -537,6 +545,28 @@ def _validate_nested_mapping(lines: list[str], line_offset: int) -> None:
         raise ScalarParseError(f"invalid nested mapping on line {tokens[position][2]}")
 
 
+def nested_scalar(block: NestedBlock, key: str) -> Any:
+    """The scalar `key` holds at the top level of a validated nested block mapping, or None.
+
+    A key whose value is itself a nested block or a block scalar is not a scalar here.
+    """
+    lines = [line for line in block.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    if not lines:
+        return None
+    indentation = len(lines[0]) - len(lines[0].lstrip(" "))
+    for line in lines:
+        if len(line) - len(line.lstrip(" ")) != indentation:
+            continue
+        field = _nested_mapping_field(line.strip())
+        if field is None or field[0] != key:
+            continue
+        raw = field[1]
+        if not _without_comment(raw).rstrip() or _block_scalar_header(raw) is not None:
+            return None
+        return _scalar(raw, allow_nested_flow=True)
+    return None
+
+
 def parse_simple_mapping(text: str, *, flat: bool = False) -> dict[str, Any]:
     """Parse top-level scalar/folded fields from a YAML mapping.
 
@@ -623,7 +653,7 @@ def parse_simple_mapping(text: str, *, flat: bool = False) -> dict[str, Any]:
                 or opens_mapping and key not in SCALAR_FIELDS
             ):
                 _validate_nested_mapping(continuation, index + 2)
-                values[key] = "\n".join(continuation)
+                values[key] = NestedBlock("\n".join(continuation))
                 index = cursor
                 continue
             sequence: list[Any] = []
@@ -658,16 +688,24 @@ def parse_simple_mapping(text: str, *, flat: bool = False) -> dict[str, Any]:
     return values
 
 
-def read_frontmatter(path: pathlib.Path) -> tuple[dict[str, Any] | None, str | None]:
-    """Read only the leading `---` YAML block from a Markdown file."""
-    lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
+def frontmatter_block(text: str) -> tuple[str | None, str | None]:
+    """The source text of a Markdown document's leading `---` YAML block, or why it has none."""
+    lines = text.splitlines()
     if not lines or lines[0] != "---":
         return None, "missing leading YAML frontmatter"
     try:
         end = lines.index("---", 1)
     except ValueError:
         return None, "unterminated YAML frontmatter"
+    return "\n".join(lines[1:end]), None
+
+
+def read_frontmatter(path: pathlib.Path) -> tuple[dict[str, Any] | None, str | None]:
+    """Read only the leading `---` YAML block from a Markdown file."""
+    block, error = frontmatter_block(pathlib.Path(path).read_text(encoding="utf-8"))
+    if error:
+        return None, error
     try:
-        return parse_simple_mapping("\n".join(lines[1:end])), None
+        return parse_simple_mapping(block), None
     except ScalarParseError as error:
         return None, f"invalid YAML frontmatter: {error}"

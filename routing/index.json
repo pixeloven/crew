@@ -1,0 +1,383 @@
+{
+  "schema": "crew-routing-index/1",
+  "source": "crew",
+  "entries": [
+    {
+      "task": "Plan a multi-step change with the requester before any work starts",
+      "load": [
+        {
+          "kind": "role",
+          "name": "lead"
+        },
+        {
+          "kind": "skill",
+          "name": "plan-generation"
+        },
+        {
+          "kind": "skill",
+          "name": "orchestration-patterns"
+        }
+      ]
+    },
+    {
+      "task": "Carry out an approved plan phase by phase",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "plan-execution"
+        },
+        {
+          "kind": "skill",
+          "name": "plan-validation"
+        },
+        {
+          "kind": "skill",
+          "name": "delta-handling"
+        },
+        {
+          "kind": "role",
+          "name": "implementer"
+        }
+      ]
+    },
+    {
+      "task": "Decide whether a phase or a whole piece of work is done",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "plan-validation"
+        }
+      ]
+    },
+    {
+      "task": "Handle a worker proposing to deviate from an active plan",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "delta-handling"
+        }
+      ]
+    },
+    {
+      "task": "Surface a protected change or risky finding for sign-off",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "seam-alert-routing"
+        }
+      ]
+    },
+    {
+      "task": "Dispatch workers, split work in parallel or reconverge results",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "orchestration-patterns"
+        },
+        {
+          "kind": "role",
+          "name": "lead"
+        }
+      ]
+    },
+    {
+      "task": "Triage an issue or pull request, or label an unsorted backlog",
+      "load": [
+        {
+          "kind": "role",
+          "name": "triage"
+        },
+        {
+          "kind": "skill",
+          "name": "intake-process"
+        }
+      ]
+    },
+    {
+      "task": "Review a pull request, diff or design before merge",
+      "load": [
+        {
+          "kind": "role",
+          "name": "reviewer"
+        },
+        {
+          "kind": "skill",
+          "name": "pr-review-checklist"
+        },
+        {
+          "kind": "skill",
+          "name": "seam-detection"
+        }
+      ]
+    },
+    {
+      "task": "Diagnose a failing test, CI run, bug, incident or drift",
+      "load": [
+        {
+          "kind": "role",
+          "name": "investigator"
+        },
+        {
+          "kind": "skill",
+          "name": "incident-runbook-template"
+        }
+      ]
+    },
+    {
+      "task": "Answer from the record, draft a reply, or compare options before building",
+      "load": [
+        {
+          "kind": "role",
+          "name": "researcher"
+        }
+      ]
+    },
+    {
+      "task": "Write code, manifests or configuration for a scoped task",
+      "load": [
+        {
+          "kind": "role",
+          "name": "implementer"
+        },
+        {
+          "kind": "skill",
+          "name": "github-repo-workflow"
+        }
+      ]
+    },
+    {
+      "task": "Work on a GitHub repository: branch, commit, pull request, issues",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "github-repo-workflow"
+        }
+      ]
+    },
+    {
+      "task": "Record or supersede an architectural decision",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "decision-records"
+        }
+      ]
+    },
+    {
+      "task": "Cut a release, add a release workflow or change tag rules",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "release-and-versioning"
+        }
+      ]
+    },
+    {
+      "task": "Design an agent capability, or choose between MCP, CLI, skill and agent",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "agent-platform-design"
+        }
+      ]
+    },
+    {
+      "task": "Design or evaluate an autonomous agent workflow",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "autonomous-agent-design"
+        }
+      ]
+    },
+    {
+      "task": "Run a role from CI or a scheduler without an interactive request",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "activation-contracts"
+        }
+      ]
+    },
+    {
+      "task": "Build or review an MCP server or its tools",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "mcp-server-design"
+        }
+      ]
+    },
+    {
+      "task": "Onboard or re-audit a project against Crew",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "onboarding"
+        }
+      ]
+    },
+    {
+      "task": "Verify the Crew install, or find why a skill or role did not load",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "doctor"
+        }
+      ]
+    },
+    {
+      "task": "Learn a CLI, MCP server or vendor tool, or capture this session's lessons",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "learn"
+        }
+      ]
+    },
+    {
+      "task": "Use shared platform terms when naming or documenting",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "platform-glossary"
+        }
+      ]
+    },
+    {
+      "task": "Write or review Terraform or OpenTofu",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "terraform-conventions",
+          "source": "infra-skills"
+        }
+      ]
+    },
+    {
+      "task": "Write or review Ansible roles, playbooks or inventory",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "ansible-conventions",
+          "source": "infra-skills"
+        }
+      ]
+    },
+    {
+      "task": "Write or review Kubernetes manifests, Kustomize files or workloads",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "k8s-kustomize-conventions",
+          "source": "infra-skills"
+        },
+        {
+          "kind": "skill",
+          "name": "k8s-workload-patterns",
+          "source": "infra-skills"
+        }
+      ]
+    },
+    {
+      "task": "Write or review GitHub Actions workflows or CI",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "github-actions-conventions",
+          "source": "infra-skills"
+        }
+      ]
+    },
+    {
+      "task": "Diagnose a Kubernetes cluster or sweep its health",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "k8s-diagnostics",
+          "source": "infra-skills"
+        }
+      ]
+    },
+    {
+      "task": "Check a repository before it goes public",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "go-public-review",
+          "source": "infra-skills"
+        }
+      ]
+    },
+    {
+      "task": "Turn an idea or problem into a card or short narrative",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "idea-shaping",
+          "source": "planning-skills"
+        }
+      ]
+    },
+    {
+      "task": "Review or score a PRD or requirements document",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "requirements-review",
+          "source": "planning-skills"
+        }
+      ]
+    },
+    {
+      "task": "Break a mature product item into epics and stories",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "story-breakdown",
+          "source": "planning-skills"
+        }
+      ]
+    },
+    {
+      "task": "Check whether product items are ready for their next planning stage",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "readiness-gates",
+          "source": "planning-skills"
+        }
+      ]
+    },
+    {
+      "task": "Work on authentication, sessions or identity flows",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "identity-ground-rules",
+          "source": "identity-skills"
+        },
+        {
+          "kind": "skill",
+          "name": "auth-flow-tracing",
+          "source": "identity-skills"
+        },
+        {
+          "kind": "skill",
+          "name": "auth-seams",
+          "source": "identity-skills"
+        }
+      ]
+    },
+    {
+      "task": "Write or review Python",
+      "load": [
+        {
+          "kind": "skill",
+          "name": "python-conventions",
+          "source": "language-skills"
+        }
+      ]
+    }
+  ]
+}

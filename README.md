@@ -62,6 +62,37 @@ Coming from the old `pixeloven/marketplace` catalogue? Switch the marketplace
 source as the [0.67.0 changelog](CHANGELOG.md#0670) describes per harness. Plugin
 IDs (`crew@pixeloven`, `<pack>@pixeloven`) do not change.
 
+## Routing index and third-party plugins
+
+[`routing/index.json`](routing/index.json) maps a kind of task to the Crew skills
+and roles to load, so a brief writer or a host can name them without reading the
+catalogue. Each skill source publishes its own index in this shape
+(`crew-routing-index/1`); Crew's covers Crew and its folded packs.
+[`routing/third-party.json`](routing/third-party.json) is the curated list of
+plugins Crew facilitates: source, exact pinned version (an upstream release tag,
+when named, is derived from it), supported harnesses, install locations, install
+notes and routing entries. It is a manifest, not a
+package manager: Crew vendors no third-party code, the machine's provisioning
+installs from the list, and a version bump is a reviewed Crew release. A route
+applies on a harness only when that harness's install location holds what it
+loads, so Impeccable's four helper-agent routes apply on Claude Code only.
+`python3 scripts/routing_index.py` checks both files statically: every index name
+loads under that name, and every route names what its plugin provides. Add
+`--home <dir>` to also check the installs under that home: each curated plugin at
+its pinned version on each harness, with the agents its routes need. Doctor runs
+both (check 10).
+
+## Roles as worker personas
+
+A host that runs its own workers can name a Crew role in a worker's instructions
+("act as the Reviewer"). The worker then does the work itself, starts helpers
+only when the requester's own words ask (a host can forbid them, but cannot
+permit one by itself), follows the role's conventions and skills, and reports in
+the reporting contract's shape; every role
+except Lead carries an "Acting as a worker" section saying so. The rendered role
+text is readable without a harness agent registry: `agents/<role>.md` in a Claude
+install, `pi-agents/<role>.md` on pi.
+
 ## Local overlays and collisions
 
 Put canonical project skills in `.agents/skills/<name>/SKILL.md`. Symlink each

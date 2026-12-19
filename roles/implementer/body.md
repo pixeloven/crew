@@ -65,6 +65,8 @@ topology, conventions, protected seams and access maps — its `AGENTS.md` says 
 - A "Questions / alternatives" section IFF you flagged uncertainty (omit it if you have nothing to say)
 - **Load-bearing assumptions** — the specific claims this change depends on and that you did not verify against source ("assumes the reaper parses this label format", "assumes this flag defaults to true"). Write them down even when confident. Naming an assumption is how you notice you made one, and it hands the reviewer a falsification list instead of a reading assignment.
 
+<!-- include: worker-persona -->
+
 <!-- include: reporting-contract -->
 
 ## Post-Session

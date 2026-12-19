@@ -1,0 +1,57 @@
+{
+  "schema": "crew-third-party/1",
+  "plugins": [
+    {
+      "name": "impeccable",
+      "summary": "Design skill for building and improving frontend interfaces, with four helper agents on Claude Code.",
+      "source": "https://github.com/pbakaus/impeccable",
+      "version": "4.8.0",
+      "release": "skill-v{version}",
+      "harnesses": ["claude", "codex", "pi"],
+      "install": {
+        "method": "The project's own installer, run by the machine's provisioning, never by an agent session: download universal.zip from the upstream release named by `release` with `{version}` replaced by `version`, then run `npx impeccable@<version> install --user --no-hooks` with IMPECCABLE_BUNDLE_PATH pointing at that zip.",
+        "notes": [
+          "--no-hooks keeps the installer from writing design hooks into harness settings.",
+          "The installer fetches the newest bundle unless IMPECCABLE_BUNDLE_PATH names the pinned release's bundle.",
+          "The installed SKILL.md carries the version in its frontmatter, at top level or under metadata."
+        ]
+      },
+      "locations": {
+        "claude": {"skills": "~/.claude/skills", "agents": "~/.claude/agents"},
+        "codex": {"skills": "~/.agents/skills"},
+        "pi": {"skills": "~/.pi/agent/skills"}
+      },
+      "provides": {
+        "skills": ["impeccable"],
+        "agents": [
+          "impeccable-asset-producer",
+          "impeccable-documenter",
+          "impeccable-finish-reviewer",
+          "impeccable-manual-edit-applier"
+        ]
+      },
+      "routing": [
+        {
+          "task": "Design, redesign, critique, audit or polish a frontend interface, or document a design system",
+          "load": [{"kind": "skill", "name": "impeccable"}]
+        },
+        {
+          "task": "Record DESIGN.md from a finished interface build",
+          "load": [{"kind": "agent", "name": "impeccable-documenter"}]
+        },
+        {
+          "task": "Review a finished interface build against its design direction",
+          "load": [{"kind": "agent", "name": "impeccable-finish-reviewer"}]
+        },
+        {
+          "task": "Produce clean reusable raster assets from approved design mock references",
+          "load": [{"kind": "agent", "name": "impeccable-asset-producer"}]
+        },
+        {
+          "task": "Apply live manual copy-edit batches to source",
+          "load": [{"kind": "agent", "name": "impeccable-manual-edit-applier"}]
+        }
+      ]
+    }
+  ]
+}
